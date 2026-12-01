@@ -762,6 +762,11 @@
                         'active' => 'admin.users.*',
                         ],
                         [
+    'label' => 'Departments',
+    'route' => 'admin.department-directory.index',
+    'active' => 'admin.department-directory.*',
+],
+                        [
                         'label' => 'Classes',
                         'route' => 'admin.classes.index',
                         'active' => 'admin.classes.*',

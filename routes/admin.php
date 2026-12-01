@@ -8,6 +8,8 @@ use App\Http\Controllers\Admin\SubjectController;
 use App\Http\Controllers\Admin\SystemSettingController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\DepartmentDirectoryController;
+use App\Http\Controllers\Admin\SectionOfferingController;
 
 Route::middleware(['auth', 'role:admin'])
     ->prefix('admin')
@@ -85,4 +87,48 @@ Route::middleware(['auth', 'role:admin'])
             ->name('subjects.update');
         Route::delete('/subjects/{subject}', [SubjectController::class, 'destroy'])
             ->name('subjects.destroy');
+            Route::get('/department-directory', [
+    DepartmentDirectoryController::class,
+    'index',
+])->name('department-directory.index');
+
+Route::patch('/department-directory/{departmentId}', [
+    DepartmentDirectoryController::class,
+    'update',
+])->whereNumber('departmentId')->name('department-directory.update');
+Route::get('/department-directory/{departmentId}/teachers', [
+    DepartmentDirectoryController::class,
+    'teachers',
+])->whereNumber('departmentId')
+  ->name('department-directory.teachers');
+
+Route::post('/department-directory/{departmentId}/teachers', [
+    DepartmentDirectoryController::class,
+    'assignTeacher',
+])->whereNumber('departmentId')
+  ->name('department-directory.teachers.assign');
+  Route::get('/department-directory/{departmentId}/sections', [
+    DepartmentDirectoryController::class,
+    'sections',
+])->whereNumber('departmentId')
+  ->name('department-directory.sections');
+
+Route::post('/department-directory/{departmentId}/sections', [
+    DepartmentDirectoryController::class,
+    'assignSection',
+])->whereNumber('departmentId')
+  ->name('department-directory.sections.assign');
+  Route::get(
+    '/department-directory/{departmentId}/sections/{sectionId}/offerings',
+    [SectionOfferingController::class, 'index']
+)->whereNumber('departmentId')
+  ->whereNumber('sectionId')
+  ->name('department-directory.offerings');
+
+Route::post(
+    '/department-directory/{departmentId}/sections/{sectionId}/offerings',
+    [SectionOfferingController::class, 'store']
+)->whereNumber('departmentId')
+  ->whereNumber('sectionId')
+  ->name('department-directory.offerings.store');
     });
