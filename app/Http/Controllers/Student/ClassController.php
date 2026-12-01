@@ -129,14 +129,13 @@ class ClassController extends Controller
                     $students->where('users.id', $student->id);
                 })->with('subject');
             },
-            'exams' => function ($query) use ($student) {
-                $query->where('status', 'published')
+            'exams as published_exams_count' => function ($query) {
+                $query->availableToStudent(auth()->user())
+                    ->where('status', 'published')
                     ->where(function ($availability) {
                         $availability->whereNull('closes_at')
                             ->orWhere('closes_at', '>', now());
-                    })
-                    ->availableToStudent($student)
-                    ->latest();
+                    });
             },
         ]);
 

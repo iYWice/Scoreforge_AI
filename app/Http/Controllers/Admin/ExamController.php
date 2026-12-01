@@ -3,14 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ClassSubject;
 use App\Models\Exam;
-use App\Models\SchoolClass;
-use App\Models\Subject;
-use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ExamController extends Controller
 {
@@ -19,131 +19,198 @@ class ExamController extends Controller
         $exams = Exam::query()
             ->with(['teacher', 'subject', 'class'])
             ->withCount(['questions', 'attempts'])
-            ->when($request->filled('search'), function ($query) use ($request): void {
+            ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->input('search');
-                $query->where(function ($q) use ($search): void {
-                    $q->where('title', 'like', "%{$search}%")
+
+                $query->where(function ($query) use ($search) {
+                    $query->where('title', 'like', "%{$search}%")
                         ->orWhere('exam_code', 'like', "%{$search}%")
-                        ->orWhereHas('teacher', function ($teacher) use ($search): void {
+                        ->orWhereHas('teacher', function ($teacher) use ($search) {
                             $teacher->where('fname', 'like', "%{$search}%")
                                 ->orWhere('lname', 'like', "%{$search}%");
                         });
                 });
             })
-            ->when(in_array($request->input('status'), ['draft', 'published', 'closed'], true), function ($query) use ($request): void {
-                $query->where('status', $request->input('status'));
-            })
+            ->when(
+                in_array($request->input('status'), ['draft', 'published', 'closed'], true),
+                fn ($query) => $query->where('status', $request->input('status'))
+            )
             ->latest()
             ->paginate(10)
             ->withQueryString();
 
-        $subjects = Subject::orderBy('name')->get();
-        $classes = SchoolClass::with('teacher')->orderBy('name')->get();
-        $teachers = User::where('role', 'teacher')->orderBy('fname')->get();
+        $offerings = ClassSubject::query()
+            ->with(['schoolClass', 'subject', 'teacher'])
+            ->whereHas('teacher', fn ($query) => $query->where('role', 'teacher'))
+            ->orderBy('edp_code')
+            ->get();
 
-        return view('admin.exams.index', compact('exams', 'subjects', 'classes', 'teachers'));
+        return view('admin.exams.index', compact('exams', 'offerings'));
     }
 
     public function show(Exam $exam)
     {
         $exam->load(['teacher', 'subject', 'class']);
-
         $exam->loadCount(['questions', 'attempts']);
 
         $questions = $exam->questions()
             ->with('options')
             ->get();
 
-        return view('admin.exams.show', compact(
-            'exam',
-            'questions'
-        ));
+        return view('admin.exams.show', compact('exam', 'questions'));
     }
 
     public function store(Request $request, ActivityLogger $logger): RedirectResponse
     {
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'subject_id' => ['required', 'exists:subjects,id'],
-            'class_id' => ['required', 'exists:classes,id'],
-            'created_by' => ['required', 'exists:users,id'],
-            'total_items' => ['required', 'integer', 'min:1'],
-            'duration' => ['required', 'integer', 'min:1'],
-            'passing_score' => ['required', 'integer', 'min:0', 'max:100'],
-            'status' => ['required', 'in:draft,published,closed'],
-            'randomize_questions' => ['nullable', 'boolean'],
-        ]);
+        $data = $this->validatedExamData($request);
 
-        $data['randomize_questions'] = $request->boolean('randomize_questions');
+        DB::transaction(function () use ($request, $data, $logger) {
+            $data = array_merge($data, $this->offeringFields($data['class_subject_id']));
+            $data['randomize_questions'] = $request->boolean('randomize_questions');
 
-        abort_unless(User::whereKey($data['created_by'])->where('role', 'teacher')->exists(), 422);
+            do {
+                $examCode = strtoupper(Str::random(8));
+            } while (Exam::where('exam_code', $examCode)->exists());
 
-        do {
-            $examCode = strtoupper(Str::random(8));
-        } while (Exam::where('exam_code', $examCode)->exists());
+            $data['exam_code'] = $examCode;
 
-        $exam = Exam::create(array_merge($data, ['exam_code' => $examCode]));
-        $logger->log(
-            'exam.created',
-            'Administrator created an examination.',
-            $exam,
-            [
-                'randomize_questions' => (bool) $exam->randomize_questions,
-                'opens_at' => $exam->opens_at?->toIso8601String(),
-                'closes_at' => $exam->closes_at?->toIso8601String(),
-            ]
-        );
+            $exam = Exam::create($data);
+
+            $logger->log(
+                'exam.created',
+                'Administrator created an examination.',
+                $exam,
+                [
+                    'class_subject_id' => $exam->class_subject_id,
+                    'randomize_questions' => (bool) $exam->randomize_questions,
+                    'opens_at' => $exam->opens_at?->toIso8601String(),
+                    'closes_at' => $exam->closes_at?->toIso8601String(),
+                ]
+            );
+        });
 
         return back()->with('success', 'Examination created successfully.');
     }
 
-    public function update(Request $request, Exam $exam, ActivityLogger $logger): RedirectResponse
-    {
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'subject_id' => ['required', 'exists:subjects,id'],
-            'class_id' => ['required', 'exists:classes,id'],
-            'created_by' => ['required', 'exists:users,id'],
-            'total_items' => ['required', 'integer', 'min:1'],
-            'duration' => ['required', 'integer', 'min:1'],
-            'passing_score' => ['required', 'integer', 'min:0', 'max:100'],
-            'status' => ['required', 'in:draft,published,closed'],
-            'randomize_questions' => ['nullable', 'boolean'],
-        ]);
+    public function update(
+        Request $request,
+        Exam $exam,
+        ActivityLogger $logger
+    ): RedirectResponse {
+        DB::transaction(function () use ($request, $exam, $logger) {
+            $exam = Exam::query()
+                ->whereKey($exam->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $data['randomize_questions'] = $request->boolean('randomize_questions');
+            $hasAttempts = $exam->attempts()->exists();
 
-        abort_unless(User::whereKey($data['created_by'])->where('role', 'teacher')->exists(), 422);
+            // Older exams can have attempts but no recorded offering.
+            $lockedLegacyExam = $hasAttempts && $exam->class_subject_id === null;
+            $data = $this->validatedExamData($request, $lockedLegacyExam);
 
-        $exam->update($data);
-        $logger->log(
-            'exam.updated',
-            'Administrator updated an examination.',
-            $exam,
-            [
-                'randomize_questions' => (bool) $exam->randomize_questions,
-                'opens_at' => $exam->opens_at?->toIso8601String(),
-                'closes_at' => $exam->closes_at?->toIso8601String(),
-                'status' => $exam->status,
-            ]
-        );
+            if ($hasAttempts) {
+                $submittedId = $data['class_subject_id'] ?? null;
+                $currentId = $exam->class_subject_id;
+
+                if ((string) $submittedId !== (string) $currentId) {
+                    throw ValidationException::withMessages([
+                        'class_subject_id' => 'The subject offering cannot be changed after a student has started an attempt.',
+                    ]);
+                }
+
+                // Preserve the recorded teacher, subject, and class for this exam.
+                unset($data['class_subject_id']);
+            } else {
+                $data = array_merge(
+                    $data,
+                    $this->offeringFields($data['class_subject_id'])
+                );
+            }
+
+            // This admin form has no randomization control.
+            // Preserve the existing setting when the field is absent.
+            if ($request->has('randomize_questions')) {
+                $data['randomize_questions'] = $request->boolean('randomize_questions');
+            }
+
+            $exam->update($data);
+
+            $logger->log(
+                'exam.updated',
+                'Administrator updated an examination.',
+                $exam,
+                [
+                    'class_subject_id' => $exam->class_subject_id,
+                    'randomize_questions' => (bool) $exam->randomize_questions,
+                    'opens_at' => $exam->opens_at?->toIso8601String(),
+                    'closes_at' => $exam->closes_at?->toIso8601String(),
+                    'status' => $exam->status,
+                ]
+            );
+        });
 
         return back()->with('success', 'Examination updated successfully.');
     }
 
     public function destroy(Exam $exam, ActivityLogger $logger): RedirectResponse
     {
-        $examTitle = $exam->title;
-
         if ($exam->attempts()->exists()) {
             return back()->withErrors([
                 'exam' => 'Examination cannot be deleted while it has student attempts.',
             ]);
         }
 
-        $logger->log('exam.deleted', 'Administrator deleted examination: '.$examTitle);
+        $logger->log(
+            'exam.deleted',
+            'Administrator deleted examination: '.$exam->title
+        );
+
         $exam->delete();
 
         return back()->with('success', 'Examination deleted successfully.');
+    }
+
+    private function validatedExamData(
+        Request $request,
+        bool $allowEmptyOffering = false
+    ): array {
+        return $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'class_subject_id' => [
+                $allowEmptyOffering ? 'nullable' : 'required',
+                'integer',
+                'min:1',
+            ],
+            'total_items' => ['required', 'integer', 'min:1'],
+            'duration' => ['required', 'integer', 'min:1'],
+            'passing_score' => ['required', 'integer', 'min:0', 'max:100'],
+            'status' => ['required', 'in:draft,published,closed'],
+            'randomize_questions' => ['sometimes', 'boolean'],
+        ], [
+            'class_subject_id.required' => 'Select a subject offering.',
+        ]);
+    }
+
+    private function offeringFields(int $offeringId): array
+    {
+        $offering = ClassSubject::query()
+            ->whereKey($offeringId)
+            ->whereHas('teacher', fn ($query) => $query->where('role', 'teacher'))
+            ->lockForUpdate()
+            ->first();
+
+        if ($offering === null) {
+            throw ValidationException::withMessages([
+                'class_subject_id' => 'This offering is unavailable or has no assigned teacher. Select another offering.',
+            ]);
+        }
+
+        return [
+            'class_subject_id' => $offering->id,
+            'subject_id' => $offering->subject_id,
+            'class_id' => $offering->class_id,
+            'created_by' => $offering->teacher_id,
+        ];
     }
 }

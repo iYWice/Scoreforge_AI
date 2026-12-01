@@ -105,6 +105,30 @@ it('renders the teacher exam response page', function () {
         });
 });
 
+it('renders the teacher exam list with assigned offerings', function () {
+    $teacher = User::factory()->create(['role' => 'teacher']);
+    $class = SchoolClass::create([
+        'name' => 'Grade 7',
+        'created_by' => $teacher->id,
+    ]);
+    $subject = Subject::create(['name' => 'Mathematics']);
+
+    ClassSubject::create([
+        'class_id' => $class->id,
+        'subject_id' => $subject->id,
+        'teacher_id' => $teacher->id,
+        'edp_code' => '789012',
+        'schedule' => 'Mon | 09:00-10:00',
+    ]);
+
+    $this->actingAs($teacher)
+        ->get(route('teacher.exams.index'))
+        ->assertSuccessful()
+        ->assertSee('Grade 7')
+        ->assertSee('Mathematics')
+        ->assertSee('789012');
+});
+
 it('hides expired published exams from the student class page', function () {
     $teacher = User::factory()->create(['role' => 'teacher']);
     $student = User::factory()->create(['role' => 'student']);

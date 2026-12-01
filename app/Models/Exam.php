@@ -28,6 +28,7 @@ class Exam extends Model
         'opens_at',
         'closes_at',
         'randomize_questions',
+        'class_subject_id',
     ];
 
     protected $attributes = [
@@ -75,28 +76,8 @@ class Exam extends Model
 
     public function scopeAvailableToStudent(Builder $query, User $student): Builder
     {
-        $offering = new ClassSubject;
-        $examTable = $query->getModel()->getTable();
-        $offeringTable = $offering->getTable();
-        $enrollmentTable = $offering->students()->getTable();
-
-        return $query->whereExists(function ($subquery) use (
-            $student,
-            $examTable,
-            $offeringTable,
-            $enrollmentTable
-        ) {
-            $subquery->selectRaw('1')
-                ->from($offeringTable.' as eligible_offerings')
-                ->join(
-                    $enrollmentTable.' as eligible_enrollments',
-                    'eligible_enrollments.class_subject_id',
-                    '=',
-                    'eligible_offerings.id'
-                )
-                ->whereColumn('eligible_offerings.class_id', $examTable.'.class_id')
-                ->whereColumn('eligible_offerings.subject_id', $examTable.'.subject_id')
-                ->where('eligible_enrollments.student_id', $student->getKey());
+        return $query->whereHas('offering.students', function (Builder $students) use ($student) {
+            $students->whereKey($student->getKey());
         });
     }
 
@@ -179,5 +160,10 @@ class Exam extends Model
             ->whereNotNull('closes_at')
             ->where('closes_at', '<=', now())
             ->update(['status' => 'closed']);
+    }
+
+    public function offering()
+    {
+        return $this->belongsTo(ClassSubject::class, 'class_subject_id');
     }
 }
