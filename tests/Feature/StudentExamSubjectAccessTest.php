@@ -37,6 +37,7 @@ function createStudentExamAccessFixture(): array
         'exam_code' => 'RESTRICTED1',
         'subject_id' => $subject->id,
         'class_id' => $class->id,
+        'class_subject_id' => $offering->id,
         'total_items' => 1,
         'created_by' => $teacher->id,
         'status' => 'published',
@@ -44,7 +45,7 @@ function createStudentExamAccessFixture(): array
         'passing_score' => 1,
     ]);
 
-    return compact('student', 'teacher', 'class', 'offering', 'exam');
+    return compact('student', 'teacher', 'class', 'subject', 'offering', 'exam');
 }
 
 test('class enrollment without subject enrollment does not show or allow a subject exam', function () {
@@ -151,4 +152,44 @@ test('eligible student can submit an exam and reach the results page', function 
         ->assertRedirect(route('student.exam.result', $attempt));
 
     expect($attempt->fresh()->status)->toBe('completed');
+});
+
+test('student enrolled in only one of two matching offerings sees only that offering exam', function () {
+    ['student' => $student, 'teacher' => $teacher, 'class' => $class, 'exam' => $eligibleExam, 'subject' => $subject] = createStudentExamAccessFixture();
+
+    $otherOffering = ClassSubject::create([
+        'class_id' => $class->id,
+        'subject_id' => $subject->id,
+        'teacher_id' => $teacher->id,
+        'edp_code' => '789013',
+        'schedule' => 'Tue | 09:00-10:00',
+    ]);
+
+    $otherExam = Exam::create([
+        'title' => 'Other Offering Exam',
+        'exam_code' => 'RESTRICTED2',
+        'subject_id' => $subject->id,
+        'class_id' => $class->id,
+        'class_subject_id' => $otherOffering->id,
+        'total_items' => 1,
+        'created_by' => $teacher->id,
+        'status' => 'published',
+        'duration' => 5,
+        'passing_score' => 1,
+    ]);
+
+    $class->students()->attach($student->id);
+    $eligibleExam->offering->students()->attach($student->id);
+
+    $this->actingAs($student)
+        ->get(route('student.classes.show', $class))
+        ->assertSuccessful()
+        ->assertSee($eligibleExam->title)
+        ->assertDontSee($otherExam->title);
+
+    $this->post(route('student.exam.start'), ['exam_code' => $eligibleExam->exam_code])
+        ->assertSuccessful();
+
+    $this->post(route('student.exam.start'), ['exam_code' => $otherExam->exam_code])
+        ->assertForbidden();
 });

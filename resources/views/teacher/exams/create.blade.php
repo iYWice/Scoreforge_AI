@@ -58,64 +58,7 @@
             </div>
 
             {{-- SUBJECT & CLASS GRID --}}
-            @php
-                $selectedClassId = old('class_id', '');
-                $selectedSubjectId = old('subject_id', '');
-            @endphp
-
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                    <label for="class_id" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">
-                        Target Class
-                    </label>
-
-                    <select
-                        id="class_id"
-                        name="class_id"
-                        required
-                        class="w-full rounded-xl border border-slate-300 px-4 py-2.5 aiq-field">
-                        <option value="">Select Class</option>
-                        @foreach ($classes as $class)
-                            <option value="{{ $class->id }}" @selected($selectedClassId == $class->id)>
-                                {{ $class->name }}
-                            </option>
-                        @endforeach
-                    </select>
-
-                    @error('class_id')
-                        <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div>
-                    <label for="subject_id" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">
-                        Subject
-                    </label>
-
-                    <select
-                        id="subject_id"
-                        name="subject_id"
-                        required
-                        class="w-full rounded-xl border border-slate-300 px-4 py-2.5 aiq-field">
-                        <option value="">Select a class first</option>
-
-                        @foreach ($classes as $class)
-                            @foreach ($class->classSubjects as $offering)
-                                <option
-                                    value="{{ $offering->subject_id }}"
-                                    data-class-id="{{ $class->id }}"
-                                    @selected($selectedClassId == $class->id && $selectedSubjectId == $offering->subject_id)>
-                                    {{ $offering->subject->name }} — EDP {{ $offering->edp_code }}
-                                </option>
-                            @endforeach
-                        @endforeach
-                    </select>
-
-                    @error('subject_id')
-                        <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
-                    @enderror
-                </div>
-            </div>
+            @include('teacher.exams._offering-field', ['exam' => null])
 
             {{-- TOTAL ITEMS, DURATION & AUTOMATIC PASSING SCORE --}}
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">

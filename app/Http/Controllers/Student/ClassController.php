@@ -21,7 +21,8 @@ class ClassController extends Controller
             ])
             ->withCount([
                 'exams as published_exams_count' => function ($query) {
-                    $query->where('status', 'published')
+                    $query->availableToStudent(auth()->user())
+                        ->where('status', 'published')
                         ->where(function ($availability) {
                             $availability->whereNull('closes_at')
                                 ->orWhere('closes_at', '>', now());
@@ -129,13 +130,14 @@ class ClassController extends Controller
                     $students->where('users.id', $student->id);
                 })->with('subject');
             },
-            'exams as published_exams_count' => function ($query) {
-                $query->availableToStudent(auth()->user())
+            'exams' => function ($query) use ($student) {
+                $query->availableToStudent($student)
                     ->where('status', 'published')
                     ->where(function ($availability) {
                         $availability->whereNull('closes_at')
                             ->orWhere('closes_at', '>', now());
-                    });
+                    })
+                    ->latest();
             },
         ]);
 

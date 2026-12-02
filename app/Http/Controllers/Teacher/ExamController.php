@@ -94,7 +94,7 @@ class ExamController extends Controller
             }
         }
 
-        $eligibleStudents = $exam->offering?->students ?? collect();
+        $eligibleStudents = $offering?->students ?? collect();
         $attemptedStudentIds = $exam->attempts
             ->pluck('student_id')
             ->filter()
