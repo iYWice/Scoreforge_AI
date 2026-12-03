@@ -13,18 +13,24 @@ class DepartmentSeeder extends Seeder
     public function run(): void
     {
         $departments = [
-            ['code' => 'CAS', 'name' => 'College of Arts and Sciences'],
-            ['code' => 'CBA', 'name' => 'College of Business Administration'],
+            ['code' => 'BED', 'name' => 'Basic Education Department'],
+            ['code' => 'SHS', 'name' => 'Senior High School (SHS)'],
+            ['code' => 'CBA', 'name' => 'College of Business & Accountancy'],
             ['code' => 'CCS', 'name' => 'College of Computer Studies'],
-            ['code' => 'CEA', 'name' => 'College of Engineering and Architecture'],
-            ['code' => 'CED', 'name' => 'College of Education'],
-            ['code' => 'CHTM', 'name' => 'College of Hospitality and Tourism Management'],
+            ['code' => 'CCJ', 'name' => 'College of Criminal Justice'],
+            ['code' => 'CCA', 'name' => 'College of Customs Administration'],
+            ['code' => 'COE', 'name' => 'College of Engineering'],
+            ['code' => 'CHM', 'name' => 'College of Hospitality Management'],
+            ['code' => 'CME', 'name' => 'College of Maritime Education'],
             ['code' => 'CON', 'name' => 'College of Nursing'],
-            ['code' => 'CCJE', 'name' => 'College of Criminal Justice Education'],
-            ['code' => 'CAHS', 'name' => 'College of Allied Health Sciences'],
-            ['code' => 'CMA', 'name' => 'College of Maritime Affairs'],
-            ['code' => 'GS', 'name' => 'Graduate School'],
+            ['code' => 'CTE', 'name' => 'College of Teacher Education'],
         ];
+
+        $approvedCodes = array_column($departments, 'code');
+
+        DB::table('departments')
+            ->whereNotIn('code', $approvedCodes)
+            ->update(['is_active' => false, 'updated_at' => now()]);
 
         foreach ($departments as $department) {
             DB::table('departments')->updateOrInsert(

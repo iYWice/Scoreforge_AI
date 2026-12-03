@@ -84,10 +84,12 @@
             </p>
         @endforelse
         </div>
-        @if($class->classSubjects->isNotEmpty())
             <button type="submit" class="mt-4 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">Save selected offerings</button>
-        @endif
     </form>
+
+    <p class="mt-1 text-sm text-slate-500">
+        Select only the EDP offerings you are taking in this section. Checked offerings are already selected.
+    </p>
 </section>
     {{-- Exams --}}
     <section>

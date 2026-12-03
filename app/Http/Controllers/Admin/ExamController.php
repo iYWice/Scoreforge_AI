@@ -35,6 +35,8 @@ class ExamController extends Controller
                 in_array($request->input('status'), ['draft', 'published', 'closed'], true),
                 fn ($query) => $query->where('status', $request->input('status'))
             )
+            ->when($request->filled('date_from'), fn ($query) => $query->where('created_at', '>=', $request->input('date_from')))
+            ->when($request->filled('date_to'), fn ($query) => $query->where('created_at', '<=', $request->input('date_to')))
             ->latest()
             ->paginate(10)
             ->withQueryString();

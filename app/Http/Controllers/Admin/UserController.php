@@ -32,6 +32,8 @@ class UserController extends Controller
                 in_array($request->input('role'), ['admin', 'teacher', 'student'], true),
                 fn ($query) => $query->where('role', $request->input('role'))
             )
+            ->when($request->filled('date_from'), fn ($query) => $query->where('created_at', '>=', $request->input('date_from')))
+            ->when($request->filled('date_to'), fn ($query) => $query->where('created_at', '<=', $request->input('date_to')))
             ->latest()
             ->paginate(10)
             ->withQueryString();

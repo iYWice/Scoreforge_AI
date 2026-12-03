@@ -83,6 +83,20 @@
     </div>
     @endif
 
+    {{-- Filter Form --}}
+    <form method="GET" action="{{ route('teacher.classes.index') }}" class="mt-6 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+            <label class="mb-1 block text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Created from</label>
+            <input type="datetime-local" name="date_from" value="{{ request('date_from') }}" class="w-full rounded-xl border-slate-300 text-sm">
+        </div>
+        <div>
+            <label class="mb-1 block text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Created until</label>
+            <input type="datetime-local" name="date_to" value="{{ request('date_to') }}" class="w-full rounded-xl border-slate-300 text-sm">
+        </div>
+        <button class="mt-auto rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white">Apply filters</button>
+        <a href="{{ route('teacher.classes.index') }}" class="mt-auto rounded-xl border border-slate-200 px-4 py-2 text-center text-xs font-bold text-slate-600">Clear</a>
+    </form>
+
     {{-- Classes --}}
     <div class="mt-8">
         @if($classes->isEmpty())

@@ -118,10 +118,8 @@ class ClassController extends Controller
         $class->load([
             'subject',
             'teacher',
-            'classSubjects' => function ($query) use ($student) {
-                $query->whereHas('students', function ($students) use ($student) {
-                    $students->where('users.id', $student->id);
-                })->with('subject');
+            'classSubjects' => function ($query) {
+                $query->with(['subject', 'students']);
             },
             'exams' => function ($query) use ($student) {
                 $query->availableToStudent($student)

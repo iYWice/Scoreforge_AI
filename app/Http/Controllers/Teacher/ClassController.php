@@ -11,11 +11,13 @@ use Illuminate\Http\Request;
 
 class ClassController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $classes = SchoolClass::where('created_by', auth()->id())
             ->with('subject')
             ->withCount('students')
+            ->when($request->filled('date_from'), fn ($query) => $query->where('created_at', '>=', $request->input('date_from')))
+            ->when($request->filled('date_to'), fn ($query) => $query->where('created_at', '<=', $request->input('date_to')))
             ->latest()
             ->get();
 

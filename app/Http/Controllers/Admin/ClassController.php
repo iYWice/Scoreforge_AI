@@ -32,6 +32,8 @@ class ClassController extends Controller
                         });
                 });
             })
+            ->when($request->filled('date_from'), fn ($query) => $query->where('created_at', '>=', $request->input('date_from')))
+            ->when($request->filled('date_to'), fn ($query) => $query->where('created_at', '<=', $request->input('date_to')))
             ->latest()
             ->paginate(10)
             ->withQueryString();

@@ -42,6 +42,7 @@
                     <th class="px-5 py-4">Subject</th>
                     <th class="px-5 py-4">Classes</th>
                     <th class="px-5 py-4">Exams</th>
+                    <th class="px-5 py-4">Created At</th>
                     <th class="px-5 py-4 text-right">Actions</th>
                 </tr>
             </thead>
@@ -51,6 +52,7 @@
                     <td class="px-5 py-4 font-semibold text-slate-900">{{ $subject->name }}</td>
                     <td class="px-5 py-4">{{ $subject->class_subjects_count }}</td>
                     <td class="px-5 py-4">{{ $subject->exams_count }}</td>
+                    <td class="px-5 py-4">{{ $subject->created_at->format('Y-m-d H:i') }}</td>
                     <td class="px-5 py-4">
                         <div class="flex flex-wrap justify-end gap-2">
                             <button type="button" @click="editSubject = {{ Illuminate\Support\Js::from(['id' => $subject->id, 'name' => $subject->name]) }}"
@@ -64,7 +66,7 @@
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="4" class="px-5 py-10 text-center text-slate-500 aiq-panel">No subjects found.</td></tr>
+                <tr><td colspan="5" class="px-5 py-10 text-center text-slate-500 aiq-panel">No subjects found.</td></tr>
                 @endforelse
             </tbody>
         </table>

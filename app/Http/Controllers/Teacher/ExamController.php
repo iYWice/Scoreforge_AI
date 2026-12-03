@@ -13,12 +13,15 @@ use Illuminate\Validation\ValidationException;
 
 class ExamController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         Exam::closeExpiredForTeacher(auth()->user());
 
         $exams = Exam::where('created_by', auth()->id())
             ->withCount('questions')
+            ->when($request->filled('date_from'), fn ($query) => $query->where('created_at', '>=', $request->input('date_from')))
+            ->when($request->filled('date_to'), fn ($query) => $query->where('created_at', '<=', $request->input('date_to')))
+            ->latest()
             ->get();
 
         $offerings = $this->assignedOfferings();

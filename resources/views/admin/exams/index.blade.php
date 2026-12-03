@@ -73,6 +73,15 @@
             @endforeach
         </select>
 
+        <div>
+            <label class="mb-1 block text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Created from</label>
+            <input type="datetime-local" name="date_from" value="{{ request('date_from') }}" class="w-full rounded-xl border-slate-300 text-sm">
+        </div>
+        <div>
+            <label class="mb-1 block text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Created until</label>
+            <input type="datetime-local" name="date_to" value="{{ request('date_to') }}" class="w-full rounded-xl border-slate-300 text-sm">
+        </div>
+
         <div class="flex gap-2">
             <button type="submit" class="rounded-xl bg-slate-900 px-5 py-2 text-sm font-medium text-white aiq-button aiq-button-secondary">Apply</button>
             @if(request()->filled('search') || request()->filled('status'))

@@ -327,8 +327,15 @@ class AnalyticsController extends Controller
             ->where('status', 'completed')
             ->max('submitted_at');
 
+        $currentAnalyticsHash = hash(
+            'sha256',
+            json_encode($analytics, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+        );
+
         $insightIsStale = $existingInsight && (
             $existingInsight->generated_at === null
+            || ! $existingInsight->analytics_hash
+            || ! hash_equals((string) $existingInsight->analytics_hash, $currentAnalyticsHash)
             || (
                 $latestSubmission
                 && $existingInsight->generated_at
@@ -398,7 +405,7 @@ class AnalyticsController extends Controller
                 'model' => config('services.gemini.model'),
 
                 'analytics_snapshot' => $analytics,
-                'analytics_hash' => hash('sha256', json_encode($analytics, JSON_UNESCAPED_UNICODE)),
+                'analytics_hash' => hash('sha256', json_encode($analytics, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
                 'results_updated_at' => isset($latestSubmission) && $latestSubmission ? Carbon::parse($latestSubmission) : now(),
 
                 'generated_at' => now(),
@@ -472,7 +479,7 @@ class AnalyticsController extends Controller
                 'model' => config('services.gemini.model'),
 
                 'analytics_snapshot' => $analytics,
-                'analytics_hash' => hash('sha256', json_encode($analytics, JSON_UNESCAPED_UNICODE)),
+                'analytics_hash' => hash('sha256', json_encode($analytics, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
                 'results_updated_at' => $latestSubmission ? Carbon::parse($latestSubmission) : now(),
 
                 'generated_at' => now(),
