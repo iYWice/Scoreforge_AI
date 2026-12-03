@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Models\ClassSubject;
 use App\Models\SchoolClass;
 use Illuminate\Http\Request;
 
@@ -89,19 +90,11 @@ class ClassController extends Controller
         );
         $class->load('classSubjects');
 
-        foreach ($class->classSubjects as $offering) {
-            $offering->students()->syncWithoutDetaching([
-                $student->id => [
-                    'assigned_by' => $class->created_by,
-                ],
-            ]);
-        }
-
         return redirect()
             ->route('student.classes.show', $class)
             ->with(
                 'success',
-                'You joined the class successfully.'
+                'You joined the section. Select only the EDP offerings you are taking.'
             );
     }
 
@@ -145,5 +138,43 @@ class ClassController extends Controller
             'student.classes.show',
             compact('class')
         );
+    }
+
+    /**
+     * Update the EDP offerings for the student in a class.
+     */
+    public function updateOfferings(Request $request, SchoolClass $class)
+    {
+        $student = auth()->user();
+
+        abort_unless(
+            $student->enrolledClasses()->where('classes.id', $class->id)->exists(),
+            403
+        );
+
+        $validated = $request->validate([
+            'offering_ids' => ['nullable', 'array'],
+            'offering_ids.*' => ['integer'],
+        ]);
+
+        $offeringIds = collect($validated['offering_ids'] ?? [])
+            ->filter(fn (int $id) => ClassSubject::whereKey($id)
+                ->where('class_id', $class->id)
+                ->exists())
+            ->unique()
+            ->values();
+
+        $class->classSubjects->each(function (ClassSubject $offering) use ($student): void {
+            $offering->students()->detach($student->id);
+        });
+
+        foreach ($offeringIds as $offeringId) {
+            $offering = ClassSubject::findOrFail($offeringId);
+            $offering->students()->syncWithoutDetaching([
+                $student->id => ['assigned_by' => $offering->teacher_id],
+            ]);
+        }
+
+        return back()->with('success', 'Your EDP offerings were updated.');
     }
 }

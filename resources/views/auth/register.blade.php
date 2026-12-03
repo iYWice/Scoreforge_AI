@@ -78,30 +78,10 @@
                 <x-input-error :messages="$errors->get('email')" class="mt-1.5" />
             </div>
 
-            {{-- STUDENT ID: REQUIRED FOR STUDENTS --}}
-{{-- STUDENT ID --}}
-<div id="student-id-wrapper" class="hidden">
-    <x-input-label for="student_id" :value="__('Student ID')" />
-
-    <x-text-input
-        id="student_id"
-        class="mt-1.5 block w-full rounded-lg border-gray-300 px-4 py-2.5 focus:ring-2 focus:ring-indigo-500"
-        type="number"
-        inputmode="numeric"
-        pattern="[0-9]*"
-        oninput="this.value = this.value.replace(/[^0-9]/g, '')"
-        name="student_id"
-        :value="old('student_id')"
-        autocomplete="off"
-        placeholder="Enter your school student ID"
-    />
-
-    <p class="mt-1 text-xs text-gray-500">
-        Required for student accounts.
-    </p>
-
-    <x-input-error :messages="$errors->get('student_id')" class="mt-1.5" />
-</div>
+            {{-- Account ID is generated automatically --}}
+            <div class="rounded-lg border border-indigo-100 bg-indigo-50 px-4 py-3 text-xs text-indigo-700">
+                Your unique Student or Teacher Account ID will be generated after registration.
+            </div>
 
             {{-- ROLE --}}
             <div>
@@ -169,30 +149,6 @@
                     Register
                 </button>
             </div>
-
-            {{-- Show Student ID only when Student is selected --}}
-            <script>
-                (() => {
-                    const roleSelect = document.getElementById('role');
-                    const studentIdWrapper = document.getElementById('student-id-wrapper');
-                    const studentIdInput = document.getElementById('student_id');
-
-                    function updateStudentIdField() {
-                        const isStudent = roleSelect.value === 'student';
-
-                        studentIdWrapper.classList.toggle('hidden', !isStudent);
-                        studentIdInput.required = isStudent;
-                        studentIdInput.disabled = !isStudent;
-
-                        if (!isStudent) {
-                            studentIdInput.value = '';
-                        }
-                    }
-
-                    roleSelect.addEventListener('change', updateStudentIdField);
-                    updateStudentIdField();
-                })();
-            </script>
         </form>
     </div>
 </x-guest-layout>

@@ -32,10 +32,10 @@ class ActivityLogController extends Controller
                 $query->where('action', $request->input('action'));
             })
             ->when($request->filled('date_from'), function ($query) use ($request) {
-                $query->whereDate('created_at', '>=', $request->input('date_from'));
+                $query->where('created_at', '>=', $request->input('date_from'));
             })
             ->when($request->filled('date_to'), function ($query) use ($request) {
-                $query->whereDate('created_at', '<=', $request->input('date_to'));
+                $query->where('created_at', '<=', $request->input('date_to'));
             })
             ->latest('id')
             ->paginate(20)
@@ -93,10 +93,10 @@ class ActivityLogController extends Controller
                     $query->where('action', $request->input('action'));
                 })
                 ->when($request->filled('date_from'), function ($query) use ($request): void {
-                    $query->whereDate('created_at', '>=', $request->input('date_from'));
+                    $query->where('created_at', '>=', $request->input('date_from'));
                 })
                 ->when($request->filled('date_to'), function ($query) use ($request): void {
-                    $query->whereDate('created_at', '<=', $request->input('date_to'));
+                    $query->where('created_at', '<=', $request->input('date_to'));
                 })
                 ->orderBy('id')
                 ->chunk(500, function ($logs) use ($stream): void {

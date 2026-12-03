@@ -40,11 +40,11 @@
                 @endforeach
             </select>
 
-            <input type="date" name="date_from"
+            <input type="datetime-local" name="date_from"
                 value="{{ request('date_from') }}"
                 class="w-full rounded-xl border-slate-300 text-sm aiq-field">
 
-            <input type="date" name="date_to"
+            <input type="datetime-local" name="date_to"
                 value="{{ request('date_to') }}"
                 class="w-full rounded-xl border-slate-300 text-sm aiq-field">
         </div>

@@ -7,13 +7,12 @@
 
 <div class="space-y-6 aiq-admin-dashboard">
 
-    <div class="aiq-panel aiq-panel-interactive p-5 sm:p-6">
-        <h1 class="text-2xl font-bold text-slate-900">
-            System Overview
-        </h1>
-        <p class="mt-1 text-sm text-slate-500">
-            Monitor and manage the AI-Q examination platform.
-        </p>
+    <div class="flex flex-wrap items-end justify-between gap-4 aiq-panel aiq-panel-interactive p-5 sm:p-6">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">System Overview</h1>
+            <p class="mt-1 text-sm text-slate-500">Monitor and manage the AI-Q examination platform.</p>
+        </div>
+        <a href="{{ route('admin.dashboard.export') }}" class="rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">Export system report</a>
     </div>
 
     <div class="grid grid-cols-2 gap-4 lg:grid-cols-3">

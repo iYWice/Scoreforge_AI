@@ -15,12 +15,22 @@
             </p>
         </div>
 
-        <a
-            href="{{ route('student.dashboard') }}"
-            class="text-sm font-bold text-indigo-600 hover:text-indigo-800 aiq-button aiq-button-secondary">
-            ← Back to dashboard
-        </a>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('student.exam-history.export', request()->query()) }}" class="rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white">Export CSV</a>
+            <a
+                href="{{ route('student.dashboard') }}"
+                class="text-sm font-bold text-indigo-600 hover:text-indigo-800 aiq-button aiq-button-secondary">
+                ← Back to dashboard
+            </a>
+        </div>
     </div>
+
+    <form method="GET" action="{{ route('student.exam.history') }}" class="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <input type="datetime-local" name="date_from" value="{{ request('date_from') }}" class="rounded-xl border-slate-300 text-sm" aria-label="Submitted from">
+        <input type="datetime-local" name="date_to" value="{{ request('date_to') }}" class="rounded-xl border-slate-300 text-sm" aria-label="Submitted until">
+        <button class="rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white">Apply Filters</button>
+        <a href="{{ route('student.exam.history') }}" class="rounded-xl border border-slate-200 px-4 py-2 text-center text-xs font-bold text-slate-600">Clear</a>
+    </form>
 
     <div class="grid gap-3">
         @forelse($attempts as $attempt)

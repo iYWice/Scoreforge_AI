@@ -1293,51 +1293,12 @@
                                 </div>
 
 
-                                {{-- Account ID --}}
+                                {{-- Account ID is generated automatically after registration --}}
                                 <div>
-                                    <label
-                                        for="account_id"
-                                        class="mb-2 block
-                                               text-[9px]
-                                               font-extrabold uppercase
-                                               tracking-[0.15em]
-                                               text-slate-500">
-                                        Account ID
-                                    </label>
-
-                                    <div class="flex gap-2">
-                                        <input
-                                            id="account_id"
-                                            type="number"
-                                            name="account_id"
-                                            value="{{ old('account_id') }}"
-                                            autocomplete="off"
-                                            inputmode="numeric"
-                                            pattern="[0-9]*"
-                                            maxlength="50"
-                                            oninput="this.value = this.value.replace(/[^0-9]/g, '')"
-                                            placeholder="Enter your account ID"
-                                            class="min-w-0 flex-1 rounded-xl
-                                                   border border-slate-200
-                                                   bg-slate-50
-                                                   px-3 py-3 text-sm
-                                                   font-medium
-                                                   outline-none
-                                                   transition-all
-                                                   focus:border-indigo-400
-                                                   focus:bg-white
-                                                   focus:ring-4
-                                                   focus:ring-indigo-100/60">
-
-                                        <button
-                                            type="button"
-                                            id="check-account-id"
-                                            class="shrink-0 rounded-xl border border-indigo-200 bg-indigo-50 px-3 text-[10px] font-extrabold text-indigo-700 transition hover:bg-indigo-100">
-                                            Check
-                                        </button>
+                                    <div class="rounded-xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-700">
+                                        <span class="font-extrabold">Account ID:</span>
+                                        A unique ID will be generated automatically after registration.
                                     </div>
-
-                                    <p id="account_id_status" class="mt-1 min-h-4 text-[10px] font-semibold"></p>
                                 </div>
 
 

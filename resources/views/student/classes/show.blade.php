@@ -63,25 +63,31 @@
         Subjects your teacher assigned to you in this class.
     </p>
 
-    <div class="mt-5 grid gap-4 md:grid-cols-2">
+    <form method="POST" action="{{ route('student.classes.offerings.update', $class) }}" class="mt-5">
+        @csrf
+        @method('PUT')
+        <div class="grid gap-4 md:grid-cols-2">
         @forelse($class->classSubjects as $offering)
-            <article class="rounded-xl border border-slate-200 bg-white p-5 aiq-panel aiq-panel-interactive">
-                <h4 class="font-bold text-slate-900">
-                    {{ $offering->subject->name }}
-                </h4>
-                <p class="mt-2 text-sm text-slate-600">
-                    EDP Code: <span class="font-mono">{{ $offering->edp_code }}</span>
-                </p>
-                <p class="mt-1 text-sm text-slate-600">
-                    Schedule: {{ $offering->schedule }}
-                </p>
-            </article>
+            <label class="rounded-xl border border-slate-200 bg-white p-5 aiq-panel aiq-panel-interactive">
+                <div class="flex items-start gap-3">
+                    <input type="checkbox" name="offering_ids[]" value="{{ $offering->id }}" {{ $offering->students->contains(auth()->id()) ? 'checked' : '' }} class="mt-1 rounded text-indigo-600">
+                    <div>
+                        <h4 class="font-bold text-slate-900">{{ $offering->subject->name }}</h4>
+                        <p class="mt-2 text-sm text-slate-600">EDP Code: <span class="font-mono">{{ $offering->edp_code }}</span></p>
+                        <p class="mt-1 text-sm text-slate-600">Schedule: {{ $offering->schedule }}</p>
+                    </div>
+                </div>
+            </label>
         @empty
             <p class="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-500 aiq-panel">
                 Your teacher has not assigned you to a subject yet.
             </p>
         @endforelse
-    </div>
+        </div>
+        @if($class->classSubjects->isNotEmpty())
+            <button type="submit" class="mt-4 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">Save selected offerings</button>
+        @endif
+    </form>
 </section>
     {{-- Exams --}}
     <section>

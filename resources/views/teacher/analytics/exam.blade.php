@@ -17,6 +17,12 @@
     </a>
 
     <a
+        href="{{ route('teacher.analytics.export') }}"
+        class="aiq-button aiq-button-secondary inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-600">
+        Export Results
+    </a>
+
+    <a
         href="{{ route('teacher.exams.show', $exam->id) }}"
         class="aiq-button aiq-button-primary inline-flex items-center gap-2 rounded-xl bg-slate-950
                px-4 py-2.5 text-xs font-bold text-white
@@ -527,6 +533,38 @@ $examStatus = strtolower($exam->status ?? 'draft');
 
             </div>
 
+        </section>
+
+
+
+        {{-- ================================================== --}}
+        {{-- HIGH / LOW PERFORMANCE COMPARISON                  --}}
+        {{-- ================================================== --}}
+        <section class="exam-panel border border-slate-200 bg-white p-6 aiq-panel aiq-panel-interactive">
+            <div>
+                <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-indigo-600">Same-Exam Comparison</p>
+                <h2 class="mt-2 text-lg font-extrabold text-slate-950">Average, highest, and lowest performance</h2>
+                <p class="mt-1 text-sm text-slate-500">Direct comparison using completed submissions for {{ $exam->title }}.</p>
+            </div>
+
+            <div class="mt-8 grid gap-5 sm:grid-cols-3">
+                @foreach([
+                    'Average' => [$average, 'bg-indigo-600'],
+                    'Highest' => [$highest, 'bg-emerald-500'],
+                    'Lowest' => [$lowest, 'bg-rose-500'],
+                ] as $label => [$value, $color])
+                    @php($safeValue = max(0, min(100, (float) $value)))
+                    <div class="rounded-xl border border-slate-200 p-4">
+                        <div class="flex items-end justify-between gap-3">
+                            <span class="text-xs font-bold text-slate-500">{{ $label }}</span>
+                            <span class="text-xl font-black text-slate-950">{{ number_format($value, 1) }}%</span>
+                        </div>
+                        <div class="mt-4 h-3 overflow-hidden rounded-full bg-slate-100">
+                            <div class="h-full rounded-full {{ $color }}" style="width: {{ $safeValue }}%"></div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
         </section>
 
 

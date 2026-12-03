@@ -49,33 +49,24 @@ class RegisteredUserController extends Controller
             'lname' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'role' => ['required', 'in:teacher,student'],
-            'account_id' => ['required', 'string', 'digits_between:1,50'],
             'password' => [
                 'required',
                 'confirmed',
                 Rules\Password::min(8)->letters()->numbers(),
             ],
-            'student_id' => ['nullable', 'string', 'max:50'],
-            'teacher_id' => ['nullable', 'string', 'max:50'],
         ]);
 
-        $idColumn = $request->role === 'teacher' ? 'teacher_id' : 'student_id';
-
-        $accountIdTaken = User::where($idColumn, $validated['account_id'])->exists();
-
-        if ($accountIdTaken) {
-            throw ValidationException::withMessages([
-                'account_id' => 'This Account ID is already taken.',
-            ]);
-        }
+        $idColumn = $validated['role'] === 'teacher' ? 'teacher_id' : 'student_id';
+        $accountId = $this->generateAccountId($validated['role'], $idColumn);
 
         $user = User::create([
+            'name' => trim($validated['fname'].' '.$validated['lname']),
             'fname' => $validated['fname'],
             'lname' => $validated['lname'],
             'email' => $validated['email'],
             'role' => $validated['role'],
-            'student_id' => $validated['role'] === 'student' ? $validated['account_id'] : null,
-            'teacher_id' => $validated['role'] === 'teacher' ? $validated['account_id'] : null,
+            'student_id' => $validated['role'] === 'student' ? $accountId : null,
+            'teacher_id' => $validated['role'] === 'teacher' ? $accountId : null,
             'password' => Hash::make($validated['password']),
         ]);
 
@@ -88,10 +79,22 @@ class RegisteredUserController extends Controller
             $user,
             [
                 'role' => $user->role,
-                'account_id' => $user->role === 'teacher' ? $user->teacher_id : $user->student_id,
+                'account_id' => $accountId,
             ]
         );
 
-        return redirect(route('dashboard', absolute: false));
+        return redirect(route('dashboard', absolute: false))
+            ->with('generated_account_id', $accountId);
+    }
+
+    private function generateAccountId(string $role, string $idColumn): string
+    {
+        $prefix = $role === 'student' ? '20' : '30';
+
+        do {
+            $accountId = $prefix.str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        } while (User::where($idColumn, $accountId)->exists());
+
+        return $accountId;
     }
 }

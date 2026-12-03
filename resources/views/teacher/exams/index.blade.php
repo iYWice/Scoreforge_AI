@@ -314,6 +314,11 @@ $closedCount = $exams->where('status', 'closed')->count();
 
                     <div class="mt-8 space-y-4">
 
+                        <div class="rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-5 text-slate-300">
+                            <span class="block font-extrabold text-amber-300">Teacher workflow</span>
+                            1) Choose an assigned section → 2) choose subject and EDP → 3) create exam → 4) add questions manually or with AI → 5) the exam publishes after the final required item is saved.
+                        </div>
+
                         <div class="flex items-center gap-3
                                     text-xs text-slate-400">
 
@@ -603,6 +608,12 @@ $closedCount = $exams->where('status', 'closed')->count();
                             <p class="mt-1 text-xs text-slate-400">Leave empty to keep the exam open permanently.</p>
                         </div>
 
+                    </div>
+
+
+                    <div class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs leading-5 text-emerald-800">
+                        <span class="font-extrabold">Automatic activation:</span>
+                        this exam starts in Draft. It will publish automatically when the saved question count exactly reaches the Total Items value, provided the deadline has not passed.
                     </div>
 
 

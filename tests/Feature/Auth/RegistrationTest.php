@@ -21,21 +21,6 @@ test('new users can register', function () {
     $response->assertRedirect(route('dashboard', absolute: false));
 });
 
-test('registration account IDs accept numbers only', function () {
-    $response = $this->from('/')->post('/register', [
-        'fname' => 'Test',
-        'lname' => 'User',
-        'email' => 'numeric-id@example.com',
-        'role' => 'student',
-        'account_id' => 'ABC123',
-        'password' => 'password123',
-        'password_confirmation' => 'password123',
-    ]);
-
-    $response->assertSessionHasErrors('account_id');
-    $this->assertGuest();
-});
-
 test('registration shows validation errors clearly', function () {
     $response = $this->from('/')->post('/register', [
         'fname' => '',
@@ -63,11 +48,47 @@ test('registration with valid data shows no errors', function () {
         'email' => 'valid@example.com',
         'role' => 'student',
         'account_id' => '654321',
-        'password' => 'validpassword',
-        'password_confirmation' => 'validpassword',
+        'password' => 'validpassword123',
+        'password_confirmation' => 'validpassword123',
     ]);
 
     $response->assertSessionHasNoErrors();
     $this->assertAuthenticated();
     $response->assertRedirect(route('dashboard', absolute: false));
+});
+
+test('registration generates a unique numeric student account ID', function () {
+    $response = $this->post('/register', [
+        'fname' => 'Generated',
+        'lname' => 'Student',
+        'email' => 'generated-id@example.com',
+        'role' => 'student',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+    ]);
+
+    $response->assertRedirect(route('dashboard', absolute: false));
+    $this->assertAuthenticated();
+
+    $user = auth()->user();
+    expect($user->student_id)
+        ->toStartWith('20')
+        ->toMatch('/^20\\d{6}$/');
+    $response->assertSessionHas('generated_account_id', $user->student_id);
+});
+
+test('registration ignores legacy account ID input', function () {
+    $response = $this->post('/register', [
+        'fname' => 'Legacy',
+        'lname' => 'User',
+        'email' => 'legacy-id@example.com',
+        'role' => 'student',
+        'account_id' => 'ABC123',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+    ]);
+
+    $response->assertRedirect(route('dashboard', absolute: false));
+    $this->assertAuthenticated();
+    expect(auth()->user()->student_id)->toStartWith('20');
 });

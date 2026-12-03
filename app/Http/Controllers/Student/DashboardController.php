@@ -9,6 +9,7 @@ use App\Models\Prediction;
 use App\Models\Recommendation;
 use App\Models\StudentAnalytics;
 use App\Services\StudentPerformanceService;
+use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
@@ -69,15 +70,51 @@ class DashboardController extends Controller
         );
     }
 
-    public function history()
+    public function history(Request $request)
     {
         $attempts = ExamAttempt::with('exam.subject')
             ->where('student_id', auth()->id())
             ->where('status', 'completed')
-            ->whereHas('exam', fn ($query) => $query->availableToStudent(auth()->user()))
+            ->when($request->filled('date_from'), fn ($query) => $query->where('submitted_at', '>=', $request->input('date_from')))
+            ->when($request->filled('date_to'), fn ($query) => $query->where('submitted_at', '<=', $request->input('date_to')))
             ->latest('submitted_at')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
         return view('student.exam-history', compact('attempts'));
+    }
+
+    public function export(Request $request)
+    {
+        return response()->streamDownload(function () use ($request): void {
+            $stream = fopen('php://output', 'w');
+            fputcsv($stream, ['Exam', 'Subject', 'Score', 'Total Score', 'Percentage', 'Status', 'Submitted At']);
+
+            ExamAttempt::with('exam.subject')
+                ->where('student_id', auth()->id())
+                ->where('status', 'completed')
+                ->when($request->filled('date_from'), fn ($query) => $query->where('submitted_at', '>=', $request->input('date_from')))
+                ->when($request->filled('date_to'), fn ($query) => $query->where('submitted_at', '<=', $request->input('date_to')))
+                ->latest('submitted_at')
+                ->chunk(500, function ($attempts) use ($stream): void {
+                    foreach ($attempts as $attempt) {
+                        $percentage = ($attempt->total_score ?? 0) > 0
+                            ? round((($attempt->score ?? 0) / $attempt->total_score) * 100, 2)
+                            : 0;
+                        $passed = ($attempt->score ?? 0) >= ($attempt->exam?->passing_score ?? PHP_INT_MAX);
+                        fputcsv($stream, [
+                            $attempt->exam?->title,
+                            $attempt->exam?->subject?->name,
+                            $attempt->score,
+                            $attempt->total_score,
+                            $percentage,
+                            $passed ? 'Passed' : 'Failed',
+                            $attempt->submitted_at,
+                        ]);
+                    }
+                });
+
+            fclose($stream);
+        }, 'student-results-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }
