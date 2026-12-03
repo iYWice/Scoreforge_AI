@@ -41,13 +41,20 @@ $decliningCount = collect($decliningStudents)->count();
 
 $safeAverage = max(0, min(100, (float) $averageScore));
 $safePassRate = max(0, min(100, (float) $passRate));
+$examChartLabels = collect($examPerformance)->pluck('label')->values();
+$examChartAverage = collect($examPerformance)->pluck('average')->values();
+$examChartHighest = collect($examPerformance)->pluck('highest')->values();
+$examChartLowest = collect($examPerformance)->pluck('lowest')->values();
+$studentChartLabels = collect($studentChartData)->pluck('label')->values();
+$studentChartAverage = collect($studentChartData)->pluck('average')->values();
 @endphp
 
 
 <div
     x-data="{
         section: 'performance',
-        studentSearch: ''
+        studentSearch: '',
+        chartType: 'bar'
     }"
     class="aiq-analytics-page space-y-8">
 
@@ -341,6 +348,47 @@ $safePassRate = max(0, min(100, (float) $passRate));
 
         </section>
 
+
+
+        {{-- ================================================== --}}
+        {{-- INTERACTIVE PERFORMANCE CHARTS                     --}}
+        {{-- ================================================== --}}
+        <section class="grid gap-6 lg:grid-cols-12">
+            <div class="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-8">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-indigo-600">Examination Comparison</p>
+                        <h3 class="mt-1 text-lg font-extrabold text-slate-950">Average, highest, and lowest by exam</h3>
+                    </div>
+                    <select x-model="chartType" class="rounded-lg border-slate-300 text-xs font-bold aiq-field">
+                        <option value="bar">Bar chart</option>
+                        <option value="line">Line chart</option>
+                        <option value="radar">Radar chart</option>
+                        <option value="doughnut">Doughnut chart</option>
+                        <option value="pie">Pie chart</option>
+                    </select>
+                </div>
+                <div class="mt-5 h-80">
+                    <canvas id="teacherExamChart"
+                        data-labels='@json($examChartLabels)' 
+                        data-average='@json($examChartAverage)' 
+                        data-highest='@json($examChartHighest)' 
+                        data-lowest='@json($examChartLowest)' 
+                        data-overall-average="{{ $averageScore }}"
+                        data-overall-highest="{{ $highestScore }}"
+                        data-overall-lowest="{{ $lowestScore }}"></canvas>
+                    <div id="teacherExamChartEmpty" class="hidden h-full items-center justify-center rounded-xl border border-dashed border-slate-300 text-center text-sm font-semibold text-slate-500">
+                        No examination performance data yet.
+                    </div>
+                </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-4">
+                <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-indigo-600">Pass / Fail Distribution</p>
+                <h3 class="mt-1 text-lg font-extrabold text-slate-950">Attempt outcomes</h3>
+                <div class="mt-5 h-80"><canvas id="teacherOutcomeChart" data-passed="{{ $passed }}" data-failed="{{ $failed }}"></canvas></div>
+            </div>
+        </section>
 
 
         {{-- ================================================== --}}

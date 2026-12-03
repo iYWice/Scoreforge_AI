@@ -133,6 +133,36 @@ class AnalyticsController extends Controller
             ->orderBy('improvement_rate')
             ->get();
 
+        $examPerformance = $attempts
+            ->groupBy('exam_id')
+            ->map(function ($examAttempts) {
+                $exam = $examAttempts->first()->exam;
+                $scores = $examAttempts->map(function ($attempt) {
+                    if (($attempt->total_score ?? 0) <= 0) {
+                        return 0;
+                    }
+
+                    return round((($attempt->score ?? 0) / $attempt->total_score) * 100, 2);
+                });
+
+                return [
+                    'label' => $exam?->title ?? 'Untitled Exam',
+                    'average' => round((float) $scores->average(), 2),
+                    'highest' => round((float) $scores->max(), 2),
+                    'lowest' => round((float) $scores->min(), 2),
+                ];
+            })
+            ->values();
+
+        $studentChartData = $studentRankings
+            ->take(12)
+            ->map(fn (array $ranking) => [
+                'label' => trim(($ranking['student']?->fname ?? '').' '.($ranking['student']?->lname ?? '')) ?: 'Student',
+                'average' => $ranking['average'],
+                'attempts' => $ranking['attempts'],
+            ])
+            ->values();
+
         return view('teacher.analytics.index', compact(
             'totalAttempts',
             'averageScore',
@@ -143,7 +173,9 @@ class AnalyticsController extends Controller
             'passRate',
             'studentRankings',
             'improvingStudents',
-            'decliningStudents'
+            'decliningStudents',
+            'examPerformance',
+            'studentChartData'
         ));
     }
 

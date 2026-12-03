@@ -2,6 +2,9 @@ import './bootstrap';
 
 import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse';
+import Chart from 'chart.js/auto';
+
+window.Chart = Chart;
 
 Alpine.plugin(collapse);
 
@@ -207,8 +210,92 @@ function exportTable(format, table) {
     downloadFile('table-data.csv', '\uFEFF' + safeRows.join('\r\n'), 'text/csv;charset=utf-8');
 }
 
+function initializeAnalyticsCharts() {
+    const examCanvas = document.getElementById('teacherExamChart');
+    const outcomeCanvas = document.getElementById('teacherOutcomeChart');
+    if (!examCanvas && !outcomeCanvas) return;
+
+    if (!window.Chart) {
+        window.requestAnimationFrame(initializeAnalyticsCharts);
+        return;
+    }
+
+    if (window.__teacherAnalyticsChartsInitialized) return;
+    window.__teacherAnalyticsChartsInitialized = true;
+
+    const examLabels = JSON.parse(examCanvas?.dataset.labels || '[]');
+    const examAverage = JSON.parse(examCanvas?.dataset.average || '[]');
+    const examHighest = JSON.parse(examCanvas?.dataset.highest || '[]');
+    const examLowest = JSON.parse(examCanvas?.dataset.lowest || '[]');
+
+    if (examCanvas) {
+        if (examLabels.length === 0) {
+            examCanvas.classList.add('hidden');
+            document.getElementById('teacherExamChartEmpty')?.classList.remove('hidden');
+            document.getElementById('teacherExamChartEmpty')?.classList.add('flex');
+        } else {
+            const chartData = (type) => {
+                if (['pie', 'doughnut'].includes(type)) {
+                    return {
+                        labels: ['Average', 'Highest', 'Lowest'],
+                        datasets: [{
+                            data: [Number(examCanvas.dataset.overallAverage || 0), Number(examCanvas.dataset.overallHighest || 0), Number(examCanvas.dataset.overallLowest || 0)],
+                            backgroundColor: ['#7047df', '#10b981', '#f43f5e'],
+                        }],
+                    };
+                }
+
+                return {
+                    labels: examLabels,
+                    datasets: [
+                        { label: 'Average', data: examAverage, backgroundColor: '#7047df', borderColor: '#7047df', borderWidth: 2 },
+                        { label: 'Highest', data: examHighest, backgroundColor: '#10b981', borderColor: '#10b981', borderWidth: 2 },
+                        { label: 'Lowest', data: examLowest, backgroundColor: '#f43f5e', borderColor: '#f43f5e', borderWidth: 2 },
+                    ],
+                };
+            };
+
+            const chart = new window.Chart(examCanvas, {
+                type: 'bar',
+                data: chartData('bar'),
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, suggestedMax: 100, ticks: { callback: value => value + '%' } } },
+                    plugins: { legend: { position: 'bottom' } },
+                },
+            });
+
+            document.querySelector('[x-model="chartType"]')?.addEventListener('change', (event) => {
+                chart.config.type = event.target.value;
+                chart.data = chartData(event.target.value);
+                chart.options.scales = ['pie', 'doughnut'].includes(event.target.value) ? {} : { y: { beginAtZero: true, suggestedMax: 100 } };
+                chart.update();
+            });
+        }
+    }
+
+    if (outcomeCanvas) {
+        const passed = Number(outcomeCanvas.dataset.passed || 0);
+        const failed = Number(outcomeCanvas.dataset.failed || 0);
+        if (passed + failed === 0) {
+            outcomeCanvas.classList.add('hidden');
+        } else {
+            new window.Chart(outcomeCanvas, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Passed', 'Failed'],
+                    datasets: [{ data: [passed, failed], backgroundColor: ['#10b981', '#f43f5e'], borderWidth: 0 }],
+                },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom' } } },
+            });
+        }
+    }
+}
+
 window.addEventListener('DOMContentLoaded', () => {
     setTimeout(enhanceSystemTables, 0);
+    setTimeout(initializeAnalyticsCharts, 0);
 });
 
 window.addEventListener('load', () => {
