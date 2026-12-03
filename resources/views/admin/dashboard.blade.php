@@ -17,8 +17,8 @@
             <p class="mt-1 text-sm font-bold text-slate-800">{{ auth()->id() }}</p>
         </div>
         <div>
-            <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-slate-400">Department</p>
-            <p class="mt-1 text-sm font-bold text-slate-800">ADMIN</p>
+            <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-slate-400">Role</p>
+            <p class="mt-1 text-sm font-bold text-slate-800">Admin</p>
         </div>
     </section>
 

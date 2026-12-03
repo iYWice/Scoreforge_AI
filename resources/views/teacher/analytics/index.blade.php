@@ -256,7 +256,7 @@ $examChartLowest = collect($examPerformance)->pluck('lowest')->values();
 
         <section>
 
-            <div class="mb-6 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-3">
+            <div class="mb-6 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                     <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-slate-400">Name</p>
                     <p class="mt-1 text-sm font-bold text-slate-800">{{ trim(auth()->user()->fname.' '.auth()->user()->lname) ?: auth()->user()->name }}</p>
@@ -268,6 +268,10 @@ $examChartLowest = collect($examPerformance)->pluck('lowest')->values();
                 <div>
                     <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-slate-400">Department</p>
                     <p class="mt-1 text-sm font-bold text-slate-800">{{ auth()->user()->role === 'admin' ? 'ADMIN' : ($teacherDepartments->pluck('name')->join(', ') ?: '—') }}</p>
+                </div>
+                <div>
+                    <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-slate-400">Role</p>
+                    <p class="mt-1 text-sm font-bold text-slate-800">Teacher</p>
                 </div>
             </div>
 

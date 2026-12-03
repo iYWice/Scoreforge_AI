@@ -84,7 +84,9 @@ it('filters teacher analytics by all classes, assigned departments, or one acces
         ->assertDontSee('Department Exam')
         ->assertSee('Analytics Teacher')
         ->assertSee('TCH-100')
-        ->assertSee('Science Department');
+        ->assertSee('Science Department')
+        ->assertSee('Role')
+        ->assertSee('Teacher');
 
     $this->get(route('teacher.analytics.index', ['scope' => 'department']))
         ->assertSuccessful()

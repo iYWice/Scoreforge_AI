@@ -87,6 +87,8 @@ it('shows existing result report actions on both role dashboards', function () {
     $this->actingAs($student)
         ->get(route('student.dashboard'))
         ->assertSuccessful()
+        ->assertSee('Role')
+        ->assertSee('Student')
         ->assertSee('Download my results')
         ->assertSee(route('student.exam-history.export'));
 
@@ -117,6 +119,8 @@ it('shows existing result report actions on both role dashboards', function () {
     $this->actingAs($teacher)
         ->get(route('teacher.dashboard'))
         ->assertSuccessful()
+        ->assertSee('Role')
+        ->assertSee('Teacher')
         ->assertSee('Class or exam report')
         ->assertSee(route('teacher.analytics.export'));
 
