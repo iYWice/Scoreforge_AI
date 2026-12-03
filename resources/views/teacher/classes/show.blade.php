@@ -136,6 +136,7 @@
                                 View performance →
                             </a>
 
+                            @if($isSectionOwner)
                             <form
                                 method="POST"
                                 action="{{ route('teacher.classes.students.remove', [$class, $student]) }}"
@@ -149,6 +150,7 @@
                                     Remove from class
                                 </button>
                             </form>
+                            @endif
                         </div>
                     </article>
                 @empty
@@ -177,11 +179,29 @@
                 </div>
 
                 <a
-                    href="{{ route('teacher.exams.index') }}"
+                    href="{{ route('teacher.exams.create') }}"
                     class="inline-flex w-fit items-center rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 aiq-button aiq-button-primary">
                     + Create Exam
                 </a>
             </div>
+
+            @if($teacherOfferings->isNotEmpty())
+                <div class="class-list-card mt-4 divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white aiq-panel">
+                    @foreach($teacherOfferings as $offering)
+                        <div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <p class="text-sm font-semibold text-slate-900">{{ $offering->subject?->name ?? 'Subject' }}</p>
+                                <p class="mt-1 text-xs text-slate-500">{{ $class->name }} · EDP {{ $offering->edp_code }}</p>
+                            </div>
+                            <a
+                                href="{{ route('teacher.exams.create', ['offering' => $offering->id]) }}"
+                                class="class-show-create inline-flex w-fit items-center px-3 py-2 text-xs font-bold text-white aiq-button aiq-button-primary">
+                                Create exam for EDP {{ $offering->edp_code }}
+                            </a>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
 
             <div class="class-list-card mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white aiq-panel">
                 @forelse($class->exams as $exam)
@@ -217,8 +237,10 @@
     </div>
 
     @section('page-actions')
+    @if($isSectionOwner)
     <a href="{{ route('teacher.classes.export', [$class, 'format' => 'csv']) }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600">Export Class CSV</a>
     <a href="{{ route('teacher.classes.export', [$class, 'format' => 'pdf']) }}" target="_blank" class="rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white">Export Class PDF</a>
+    @endif
     @endsection
 </div>
 @endsection

@@ -8,23 +8,62 @@ use App\Models\Subject;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ClassController extends Controller
 {
     public function index(Request $request)
     {
-        $classes = SchoolClass::where('created_by', auth()->id())
+        $teacherId = auth()->id();
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'sort' => ['nullable', Rule::in(['newest', 'oldest', 'name_asc', 'name_desc', 'students_desc'])],
+        ]);
+
+        $classes = SchoolClass::query()
+            ->where(function ($query) use ($teacherId) {
+                $query->where('created_by', $teacherId)
+                    ->orWhereHas('classSubjects', fn ($offerings) => $offerings->where('teacher_id', $teacherId));
+            })
             ->with('subject')
+            ->with(['classSubjects' => fn ($offerings) => $offerings
+                ->where('teacher_id', $teacherId)
+                ->with('students:id')])
             ->withCount('students')
-            ->when($request->filled('date_from'), fn ($query) => $query->where('created_at', '>=', $request->input('date_from')))
-            ->when($request->filled('date_to'), fn ($query) => $query->where('created_at', '<=', $request->input('date_to')))
-            ->latest()
+            ->when($filters['search'] ?? null, function ($query, string $search): void {
+                $query->where(function ($query) use ($search): void {
+                    $query->where('name', 'like', '%'.$search.'%')
+                        ->orWhere('class_code', 'like', '%'.$search.'%');
+                });
+            })
+            ->latest('created_at')
             ->get();
+
+        $classes->each(function (SchoolClass $class) use ($teacherId): void {
+            if ((int) $class->created_by !== (int) $teacherId) {
+                $class->setAttribute(
+                    'students_count',
+                    $class->classSubjects->flatMap->students->unique('id')->count()
+                );
+            }
+        });
+
+        $classes = (match ($filters['sort'] ?? 'newest') {
+            'oldest' => $classes->sortBy('created_at'),
+            'name_asc' => $classes->sortBy(fn (SchoolClass $class) => mb_strtolower($class->name)),
+            'name_desc' => $classes->sortByDesc(fn (SchoolClass $class) => mb_strtolower($class->name)),
+            'students_desc' => $classes->sortBy([
+                ['students_count', 'desc'],
+                ['name', 'asc'],
+            ]),
+            default => $classes->sortByDesc('created_at'),
+        })->values();
 
         $subjects = Subject::orderBy('name')->get();
 
         return view('teacher.classes.index', compact(
-            'classes'
+            'classes',
+            'filters'
         ));
     }
 
@@ -48,22 +87,38 @@ class ClassController extends Controller
 
     public function show(SchoolClass $class)
     {
-        abort_if(
-            $class->created_by !== auth()->id(),
-            403
-        );
+        $teacherId = auth()->id();
+        $isSectionOwner = (int) $class->created_by === (int) $teacherId;
+        $teacherOfferings = $class->classSubjects()
+            ->where('teacher_id', $teacherId)
+            ->with(['subject', 'students'])
+            ->get();
+
+        abort_unless($isSectionOwner || $teacherOfferings->isNotEmpty(), 403);
 
         $class->load([
             'subject',
-            'students',
-            'classSubjects.subject',
-            'classSubjects.students',
-            'exams' => fn ($query) => $query->latest(),
         ]);
+
+        if ($isSectionOwner) {
+            $class->load(['students', 'exams' => fn ($query) => $query->latest()]);
+        } else {
+            $offeringIds = $teacherOfferings->modelKeys();
+            $students = $teacherOfferings
+                ->flatMap(fn ($offering) => $offering->students)
+                ->unique('id')
+                ->values();
+
+            $class->setRelation('students', $students);
+            $class->setRelation('exams', $class->exams()
+                ->whereIn('class_subject_id', $offeringIds)
+                ->latest()
+                ->get());
+        }
 
         return view(
             'teacher.classes.show',
-            compact('class')
+            compact('class', 'isSectionOwner', 'teacherOfferings')
         );
     }
 

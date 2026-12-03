@@ -83,18 +83,31 @@
     </div>
     @endif
 
-    {{-- Filter Form --}}
-    <form method="GET" action="{{ route('teacher.classes.index') }}" class="mt-6 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-            <label class="mb-1 block text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Created from</label>
-            <input type="datetime-local" name="date_from" value="{{ request('date_from') }}" class="w-full rounded-xl border-slate-300 text-sm">
+    {{-- Search and sort --}}
+    <form method="GET" action="{{ route('teacher.classes.index') }}" class="mt-6 space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+        <div class="grid gap-4 sm:grid-cols-[minmax(240px,1.5fr)_minmax(190px,1fr)]">
+            <label class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">
+                Find a class
+                <input type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Name or class code" class="mt-1.5 block w-full rounded-xl border-slate-300 px-3 py-2.5 text-sm font-medium normal-case tracking-normal text-slate-700 placeholder:text-slate-400">
+            </label>
+            <label class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">
+                Sort by
+                <select name="sort" class="mt-1.5 block w-full rounded-xl border-slate-300 px-3 py-2.5 text-sm font-semibold normal-case tracking-normal text-slate-700">
+                    <option value="newest" @selected(($filters['sort'] ?? 'newest') === 'newest')>Recently created</option>
+                    <option value="oldest" @selected(($filters['sort'] ?? '') === 'oldest')>Oldest created</option>
+                    <option value="name_asc" @selected(($filters['sort'] ?? '') === 'name_asc')>Name: A to Z</option>
+                    <option value="name_desc" @selected(($filters['sort'] ?? '') === 'name_desc')>Name: Z to A</option>
+                    <option value="students_desc" @selected(($filters['sort'] ?? '') === 'students_desc')>Most students</option>
+                </select>
+            </label>
         </div>
-        <div>
-            <label class="mb-1 block text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Created until</label>
-            <input type="datetime-local" name="date_to" value="{{ request('date_to') }}" class="w-full rounded-xl border-slate-300 text-sm">
+        <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p class="text-xs font-medium text-slate-500">{{ $classes->count() }} {{ Str::plural('class', $classes->count()) }} found</p>
+            <div class="flex gap-2">
+                <a href="{{ route('teacher.classes.index') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50">Reset</a>
+                <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-[0_3px_0_#30243e] transition hover:-translate-y-0.5 hover:bg-indigo-700">Apply filters</button>
+            </div>
         </div>
-        <button class="mt-auto rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white">Apply filters</button>
-        <a href="{{ route('teacher.classes.index') }}" class="mt-auto rounded-xl border border-slate-200 px-4 py-2 text-center text-xs font-bold text-slate-600">Clear</a>
     </form>
 
     {{-- Classes --}}
@@ -153,53 +166,60 @@
                             {{ $class->class_code }}
                         </span>
 
-                        <a
-                            href="{{ route('teacher.classes.show', $class) }}"
-                            class="text-sm font-medium text-indigo-600 transition group-hover:translate-x-1">
-                            Open →
-                        </a>
                     </div>
                 </div>
 
-                <div class="mt-4 flex justify-end border-t border-slate-100 pt-3">
-                    <button
-                        type="button"
-                        @click="editOpen = !editOpen"
-                        class="text-xs font-bold text-slate-600 hover:text-indigo-600">
-                        <span x-text="editOpen ? 'Cancel' : 'Edit class'"></span>
-                    </button>
-                </div>
-
-                <form
-                    x-show="editOpen"
-                    x-cloak
-                    x-transition
-                    method="POST"
-                    action="{{ route('teacher.classes.update', $class) }}"
-                    class="mt-4 space-y-3 border-t border-slate-100 pt-4">
-                    @csrf
-                    @method('PATCH')
-
-                    <label for="class-name-{{ $class->id }}" class="text-xs font-bold uppercase tracking-wider text-slate-500">
-                        Class name
-                    </label>
-                    <input
-                        id="class-name-{{ $class->id }}"
-                        name="name"
-                        type="text"
-                        value="{{ old('name', $class->name) }}"
-                        required
-                        maxlength="255"
-                        class="w-full rounded-lg border-slate-300 text-sm focus:border-indigo-500 focus:ring-indigo-500 aiq-field">
-
-                    <div class="flex justify-end">
+                <div class="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                    @if((int) $class->created_by === (int) auth()->id())
                         <button
-                            type="submit"
-                            class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
-                            Save class
+                            type="button"
+                            @click="editOpen = !editOpen"
+                            :aria-expanded="editOpen.toString()"
+                            class="inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">
+                            <span x-text="editOpen ? 'Cancel' : 'Edit class'"></span>
                         </button>
-                    </div>
-                </form>
+                    @else
+                        <span class="text-xs font-medium text-slate-400">Assigned section</span>
+                    @endif
+                    <a
+                        href="{{ route('teacher.classes.show', $class) }}"
+                        class="inline-flex min-h-9 items-center justify-center rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700">
+                        Open class <span aria-hidden="true" class="ml-1">→</span>
+                    </a>
+                </div>
+
+                @if((int) $class->created_by === (int) auth()->id())
+                    <form
+                        x-show="editOpen"
+                        x-cloak
+                        x-transition
+                        method="POST"
+                        action="{{ route('teacher.classes.update', $class) }}"
+                        class="mt-4 space-y-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4">
+                        @csrf
+                        @method('PATCH')
+
+                        <label for="class-name-{{ $class->id }}" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                            Class name
+                        </label>
+                        <input
+                            id="class-name-{{ $class->id }}"
+                            name="name"
+                            type="text"
+                            value="{{ old('name', $class->name) }}"
+                            required
+                            maxlength="255"
+                            class="w-full rounded-lg border-slate-300 text-sm focus:border-indigo-500 focus:ring-indigo-500 aiq-field">
+
+                        <div class="flex justify-end">
+                            <button
+                                type="submit"
+                                class="inline-flex min-h-9 items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700">
+                                Save class
+                            </button>
+                        </div>
+                    </form>
+                @endif
             </div>
 
             @endforeach
