@@ -84,7 +84,7 @@
                         </span>
                     </td>
                     <td class="px-5 py-4 text-slate-500">
-                        {{ $user->created_at?->format('M d, Y') }}
+                        {{ $user->created_at?->format('M d, Y h:i A') ?? '—' }}
                     </td>
                     <td class="px-5 py-4 text-right">
                         @if($user->role !== 'admin')

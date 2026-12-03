@@ -811,7 +811,7 @@ $weakestTopic = $weakTopics->first();
                         {{ $attempt->exam?->subject?->name ?? 'No subject' }}
                         <span class="mx-1 text-slate-300">·</span>
                         {{ $attempt->submitted_at
-                            ? \Carbon\Carbon::parse($attempt->submitted_at)->format('M d, Y')
+                            ? \Carbon\Carbon::parse($attempt->submitted_at)->format('M d, Y h:i A')
                             : 'Date unavailable' }}
                     </p>
                 </div>
