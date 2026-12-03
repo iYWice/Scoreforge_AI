@@ -15,12 +15,6 @@ class SubjectController extends Controller
     {
         $subjects = Subject::query()
             ->withCount(['exams', 'classSubjects'])
-            ->when($request->filled('search'), function ($query) use ($request): void {
-                $search = $request->string('search')->toString();
-                $query->where('name', 'like', "%{$search}%");
-            })
-            ->when($request->filled('date_from'), fn ($query) => $query->where('created_at', '>=', $request->input('date_from')))
-            ->when($request->filled('date_to'), fn ($query) => $query->where('created_at', '<=', $request->input('date_to')))
             ->latest()
             ->paginate(10)
             ->withQueryString();

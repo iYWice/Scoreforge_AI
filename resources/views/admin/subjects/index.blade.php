@@ -24,17 +24,6 @@
         </div>
     @endif
 
-    <form method="GET" action="{{ route('admin.subjects.index') }}" class="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center aiq-panel p-4">
-        <input type="search" name="search" value="{{ request('search') }}" placeholder="Search subjects..."
-            class="w-full min-w-0 rounded-xl border-slate-300 text-sm aiq-field">
-        <div class="flex gap-2">
-            <button class="rounded-xl bg-slate-900 px-5 py-2 text-sm font-medium text-white aiq-button aiq-button-secondary">Search</button>
-            @if(request()->filled('search'))
-                <a href="{{ route('admin.subjects.index') }}" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 aiq-button aiq-button-secondary">Clear</a>
-            @endif
-        </div>
-    </form>
-
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white aiq-panel">
         <table class="min-w-full text-left text-sm">
             <thead class="bg-slate-50 text-slate-600">

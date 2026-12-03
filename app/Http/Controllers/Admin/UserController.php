@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Exam;
-use App\Models\ExamAttempt;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
@@ -17,23 +15,10 @@ class UserController extends Controller
     public function index(Request $request)
     {
         $users = User::query()
-            ->when($request->filled('search'), function ($query) use ($request) {
-                $search = $request->input('search');
-
-                $query->where(function ($q) use ($search) {
-                    $q->where('fname', 'like', "%{$search}%")
-                        ->orWhere('lname', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%")
-                        ->orWhere('student_id', 'like', "%{$search}%")
-                        ->orWhere('teacher_id', 'like', "%{$search}%");
-                });
-            })
             ->when(
                 in_array($request->input('role'), ['admin', 'teacher', 'student'], true),
                 fn ($query) => $query->where('role', $request->input('role'))
             )
-            ->when($request->filled('date_from'), fn ($query) => $query->where('created_at', '>=', $request->input('date_from')))
-            ->when($request->filled('date_to'), fn ($query) => $query->where('created_at', '<=', $request->input('date_to')))
             ->latest()
             ->paginate(10)
             ->withQueryString();
@@ -116,20 +101,6 @@ class UserController extends Controller
             'role' => ['required', Rule::in(['teacher', 'student'])],
             'account_id' => ['required', 'string', 'max:50'],
         ]);
-
-        // Avoid changing a user's role after they have related records.
-        if ($user->role !== $data['role']) {
-            $hasRecords = $user->createdClasses()->exists()
-                || $user->enrolledClasses()->exists()
-                || Exam::where('created_by', $user->id)->exists()
-                || ExamAttempt::where('student_id', $user->id)->exists();
-
-            if ($hasRecords) {
-                return back()->withErrors([
-                    'role' => 'Role cannot be changed while this account has academic records.',
-                ]);
-            }
-        }
 
         $idColumn = $data['role'] === 'teacher' ? 'teacher_id' : 'student_id';
 

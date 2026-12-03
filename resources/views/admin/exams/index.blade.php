@@ -25,13 +25,13 @@
             </p>
         </div>
 
-        <button
+        <!-- <button
             type="button"
             @click="createOpen = true"
             class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white aiq-button aiq-button-primary"
         >
             + Add Examination
-        </button>
+        </button> -->
     </div>
 
     @if (session('success'))
@@ -49,46 +49,6 @@
             </ul>
         </div>
     @endif
-
-    <form
-        method="GET"
-        action="{{ route('admin.exams.index') }}"
-        class="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_190px_auto] sm:items-center aiq-panel p-4"
-    >
-        <input
-            type="search"
-            name="search"
-            aria-label="Search examinations"
-            value="{{ request('search') }}"
-            placeholder="Search exam, code or teacher..."
-            class="w-full min-w-0 rounded-xl border-slate-300 text-sm sm:col-span-2 lg:col-span-1 aiq-field"
-        >
-
-        <select name="status" aria-label="Filter by status" class="{{ $fieldClass }}">
-            <option value="">All Statuses</option>
-            @foreach ($statuses as $status)
-                <option value="{{ $status }}" @selected(request('status') === $status)>
-                    {{ ucfirst($status) }}
-                </option>
-            @endforeach
-        </select>
-
-        <div>
-            <label class="mb-1 block text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Created from</label>
-            <input type="datetime-local" name="date_from" value="{{ request('date_from') }}" class="w-full rounded-xl border-slate-300 text-sm">
-        </div>
-        <div>
-            <label class="mb-1 block text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Created until</label>
-            <input type="datetime-local" name="date_to" value="{{ request('date_to') }}" class="w-full rounded-xl border-slate-300 text-sm">
-        </div>
-
-        <div class="flex gap-2">
-            <button type="submit" class="rounded-xl bg-slate-900 px-5 py-2 text-sm font-medium text-white aiq-button aiq-button-secondary">Apply</button>
-            @if(request()->filled('search') || request()->filled('status'))
-                <a href="{{ route('admin.exams.index') }}" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 aiq-button aiq-button-secondary">Clear</a>
-            @endif
-        </div>
-    </form>
 
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white aiq-panel">
         <table class="min-w-full text-left text-sm">

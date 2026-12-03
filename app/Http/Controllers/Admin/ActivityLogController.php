@@ -12,22 +12,6 @@ class ActivityLogController extends Controller
     public function index(Request $request)
     {
         $logs = ActivityLog::with('user')
-            ->when($request->filled('search'), function ($query) use ($request) {
-                $search = $request->input('search');
-
-                $query->where(function ($q) use ($search) {
-                    $q->where('description', 'like', "%{$search}%")
-                        ->orWhere('action', 'like', "%{$search}%")
-                        ->orWhere('id', 'like', "%{$search}%")
-                        ->orWhereHas('user', function ($user) use ($search) {
-                            $user->where('fname', 'like', "%{$search}%")
-                                ->orWhere('lname', 'like', "%{$search}%")
-                                ->orWhere('email', 'like', "%{$search}%")
-                                ->orWhere('student_id', 'like', "%{$search}%")
-                                ->orWhere('teacher_id', 'like', "%{$search}%");
-                        });
-                });
-            })
             ->when($request->filled('action'), function ($query) use ($request) {
                 $query->where('action', $request->input('action'));
             })
@@ -73,22 +57,6 @@ class ActivityLogController extends Controller
             ]);
 
             ActivityLog::with('user')
-                ->when($request->filled('search'), function ($query) use ($request): void {
-                    $search = $request->input('search');
-
-                    $query->where(function ($q) use ($search): void {
-                        $q->where('description', 'like', "%{$search}%")
-                            ->orWhere('action', 'like', "%{$search}%")
-                            ->orWhere('id', 'like', "%{$search}%")
-                            ->orWhereHas('user', function ($user) use ($search): void {
-                                $user->where('fname', 'like', "%{$search}%")
-                                    ->orWhere('lname', 'like', "%{$search}%")
-                                    ->orWhere('email', 'like', "%{$search}%")
-                                    ->orWhere('student_id', 'like', "%{$search}%")
-                                    ->orWhere('teacher_id', 'like', "%{$search}%");
-                            });
-                    });
-                })
                 ->when($request->filled('action'), function ($query) use ($request): void {
                     $query->where('action', $request->input('action'));
                 })

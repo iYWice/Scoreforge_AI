@@ -24,12 +24,7 @@
     <form method="GET" action="{{ route('admin.activity-logs.index') }}"
         class="rounded-xl border border-slate-200 bg-white p-4 aiq-panel">
 
-        <div class="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <input type="search" name="search"
-                value="{{ request('search') }}"
-                placeholder="Search activity or user..."
-                class="w-full min-w-0 rounded-xl border-slate-300 text-sm sm:col-span-2 lg:col-span-2 aiq-field">
-
+        <div class="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <select name="action" class="w-full rounded-xl border-slate-300 text-sm aiq-field">
                 <option value="">All Actions</option>
                 @foreach($actions as $action)
