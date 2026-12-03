@@ -45,8 +45,6 @@ $examChartLabels = collect($examPerformance)->pluck('label')->values();
 $examChartAverage = collect($examPerformance)->pluck('average')->values();
 $examChartHighest = collect($examPerformance)->pluck('highest')->values();
 $examChartLowest = collect($examPerformance)->pluck('lowest')->values();
-$studentChartLabels = collect($studentChartData)->pluck('label')->values();
-$studentChartAverage = collect($studentChartData)->pluck('average')->values();
 @endphp
 
 
@@ -54,6 +52,7 @@ $studentChartAverage = collect($studentChartData)->pluck('average')->values();
     x-data="{
         section: 'performance',
         studentSearch: '',
+        studentFilter: 'all',
         chartType: 'bar'
     }"
     class="aiq-analytics-page space-y-8">
@@ -132,7 +131,7 @@ $studentChartAverage = collect($studentChartData)->pluck('average')->values();
     {{-- ANALYTICS NAVIGATION                                   --}}
     {{-- ====================================================== --}}
 
-    <nav class="analytics-tabs flex items-center gap-1 overflow-x-auto border-b border-slate-200">
+    <nav aria-label="Analytics sections" class="analytics-tabs sticky top-0 z-20 flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-[#fffdf8]/95 px-2 backdrop-blur">
 
         <button
             type="button"
@@ -961,6 +960,15 @@ $studentChartAverage = collect($studentChartData)->pluck('average')->values();
 
                 </div>
 
+                <label class="w-full text-xs font-semibold text-slate-600 lg:w-48">
+                    Performance filter
+                    <select x-model="studentFilter" class="mt-1 w-full rounded-xl border-slate-200 bg-white px-3 py-2.5 text-sm aiq-field">
+                        <option value="all">All students</option>
+                        <option value="passing">Passing average (75%+)</option>
+                        <option value="support">Needs support (under 75%)</option>
+                    </select>
+                </label>
+
             </div>
 
 
@@ -998,6 +1006,10 @@ $studentChartAverage = collect($studentChartData)->pluck('average')->values();
                                 </th>
 
                                 <th class="px-5 py-3.5">
+                                    Recent score trend
+                                </th>
+
+                                <th class="px-5 py-3.5">
                                     Performance
                                 </th>
 
@@ -1009,190 +1021,73 @@ $studentChartAverage = collect($studentChartData)->pluck('average')->values();
                         <tbody>
 
                             @forelse($studentRankings as $student)
+                                @php
+                                    $studentName = $student['student']->fname.' '.$student['student']->lname;
+                                    $studentAverage = (float) $student['average'];
+                                    $safeStudentAverage = max(0, min(100, $studentAverage));
+                                    $isPassingAverage = $studentAverage >= 75;
+                                @endphp
 
-                            @php
-                            $studentName =
-                            $student['student']->fname . ' ' .
-                            $student['student']->lname;
-
-                            $studentAverage =
-                            (float) $student['average'];
-
-                            $safeStudentAverage =
-                            max(0, min(100, $studentAverage));
-                            @endphp
-
-
-                            <tr
-                                x-show="
-                                        studentSearch === '' ||
-                                        @js(strtolower($studentName))
-                                            .includes(studentSearch.toLowerCase())
-                                    "
-                                x-transition.opacity
-                                class="group border-b
-                                           border-slate-100
-                                           transition-colors
-                                           last:border-0
-                                           hover:bg-indigo-50/30">
-
-
-                                {{-- Rank --}}
-                                <td class="px-5 py-4">
-
-                                    <span
-                                        class="text-sm font-black
-                                                   {{ $loop->iteration <= 3
-                                                        ? 'text-indigo-600'
-                                                        : 'text-slate-400' }}">
-                                        #{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}
-                                    </span>
-
-                                </td>
-
-
-
-                                {{-- Student --}}
-                                <td class="px-5 py-4">
-
-                                    <div class="flex items-center gap-3">
-
-                                        <div
-                                            class="flex h-9 w-9
-                                                       shrink-0 items-center
-                                                       justify-center rounded-full
-                                                       bg-slate-100 text-[9px]
-                                                       font-black text-slate-600
-                                                       transition-colors
-                                                       group-hover:bg-indigo-100
-                                                       group-hover:text-indigo-700">
-
-                                            {{ strtoupper(substr($student['student']->fname, 0, 1)) }}
-                                            {{ strtoupper(substr($student['student']->lname, 0, 1)) }}
-
-                                        </div>
-
-
-                                        <div>
-
-                                            <p
-                                                class="text-xs font-bold
-                                                           text-slate-800">
-                                                {{ $studentName }}
-                                            </p>
-
-                                            <p
-                                                class="mt-0.5 text-[9px]
-                                                           font-semibold uppercase
-                                                           tracking-wider
-                                                           text-slate-400">
-                                                Student
-                                            </p>
-
-                                        </div>
-
-                                    </div>
-
-                                </td>
-
-
-
-                                {{-- Exams --}}
-                                <td
-                                    class="px-5 py-4
-                                               text-xs font-semibold
-                                               text-slate-500">
-                                    {{ $student['attempts'] }}
-                                </td>
-
-
-
-                                {{-- Average --}}
-                                <td class="px-5 py-4">
-
-                                    <span
-                                        class="text-sm font-black
-                                                   text-slate-950">
-                                        {{ number_format($studentAverage, 1) }}%
-                                    </span>
-
-                                </td>
-
-
-
-                                {{-- Performance line --}}
-                                <td class="min-w-[180px] px-5 py-4">
-
-                                    <div class="flex items-center gap-3">
-
-                                        <div
-                                            class="h-1.5 flex-1
-                                                       overflow-hidden
-                                                       bg-slate-100">
-
-                                            <div
-                                                class="h-full bg-indigo-600
-                                                           transition-all
-                                                           duration-700"
-                                                style="width: {{ $safeStudentAverage }}%">
+                                <tr
+                                    x-show="(studentSearch === '' || @js(strtolower($studentName)).includes(studentSearch.toLowerCase())) && (studentFilter === 'all' || (studentFilter === 'passing' && @js($isPassingAverage)) || (studentFilter === 'support' && @js(!$isPassingAverage)))"
+                                    x-transition.opacity
+                                    class="group border-b border-slate-100 transition-colors last:border-0 hover:bg-indigo-50/30">
+                                    <td class="px-5 py-4">
+                                        <span class="text-sm font-black {{ $loop->iteration <= 3 ? 'text-indigo-600' : 'text-slate-400' }}">
+                                            #{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}
+                                        </span>
+                                    </td>
+                                    <td class="px-5 py-4">
+                                        <div class="flex items-center gap-3">
+                                            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[9px] font-black text-slate-600 transition-colors group-hover:bg-indigo-100 group-hover:text-indigo-700">
+                                                {{ strtoupper(substr($student['student']->fname, 0, 1)) }}
+                                                {{ strtoupper(substr($student['student']->lname, 0, 1)) }}
                                             </div>
-
+                                            <div>
+                                                <p class="text-xs font-bold text-slate-800">{{ $studentName }}</p>
+                                                <p class="mt-0.5 text-[9px] font-semibold uppercase tracking-wider text-slate-400">Student</p>
+                                            </div>
                                         </div>
-
-
-                                        @if($studentAverage >= 75)
-
-                                        <span
-                                            class="text-[9px]
-                                                           font-extrabold uppercase
-                                                           tracking-wider
-                                                           text-emerald-600">
-                                            Passing
-                                        </span>
-
-                                        @else
-
-                                        <span
-                                            class="text-[9px]
-                                                           font-extrabold uppercase
-                                                           tracking-wider
-                                                           text-rose-500">
-                                            Below 75%
-                                        </span>
-
-                                        @endif
-
-                                    </div>
-
-                                </td>
-
-                            </tr>
-
+                                    </td>
+                                    <td class="px-5 py-4 text-xs font-semibold text-slate-500">{{ $student['attempts'] }}</td>
+                                    <td class="px-5 py-4">
+                                        <span class="text-sm font-black text-slate-950">{{ number_format($studentAverage, 1) }}%</span>
+                                    </td>
+                                    <td class="min-w-[150px] px-5 py-4">
+                                        <div class="flex h-12 items-end gap-1" role="img" aria-label="Recent exam score chart for {{ $studentName }}">
+                                            @foreach(array_slice($student['score_history'], -8) as $scorePoint)
+                                                @php
+                                                    $scorePercentage = max(6, min(100, (float) $scorePoint['percentage']));
+                                                @endphp
+                                                <span
+                                                    class="min-w-2 flex-1 rounded-t-sm {{ $scorePoint['percentage'] >= 75 ? 'bg-emerald-500' : 'bg-indigo-500' }}"
+                                                    style="height: {{ $scorePercentage }}%"
+                                                    title="{{ $scorePoint['exam'] }}: {{ number_format($scorePoint['percentage'], 1) }}%">
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                        <p class="mt-1 text-[9px] text-slate-400">Latest {{ min(8, count($student['score_history'])) }} of {{ $student['attempts'] }} exams</p>
+                                    </td>
+                                    <td class="min-w-[180px] px-5 py-4">
+                                        <div class="flex items-center gap-3">
+                                            <div class="h-1.5 flex-1 overflow-hidden bg-slate-100">
+                                                <div class="h-full bg-indigo-600 transition-all duration-700" style="width: {{ $safeStudentAverage }}%"></div>
+                                            </div>
+                                            @if($isPassingAverage)
+                                                <span class="text-[9px] font-extrabold uppercase tracking-wider text-emerald-600">Passing</span>
+                                            @else
+                                                <span class="text-[9px] font-extrabold uppercase tracking-wider text-rose-500">Below 75%</span>
+                                            @endif
+                                        </div>
+                                    </td>
+                                </tr>
                             @empty
-
-                            <tr>
-
-                                <td
-                                    colspan="5"
-                                    class="px-6 py-16 text-center">
-
-                                    <p
-                                        class="text-sm font-bold
-                                                   text-slate-600">
-                                        No completed examinations yet.
-                                    </p>
-
-                                    <p
-                                        class="mt-1 text-xs
-                                                   text-slate-400">
-                                        Student analytics will appear
-                                        after examination attempts are completed.
-                                    </p>
-
-                                </td>
-
-                            </tr>
-
+                                <tr>
+                                    <td colspan="6" class="px-6 py-16 text-center">
+                                        <p class="text-sm font-bold text-slate-600">No completed examinations yet.</p>
+                                        <p class="mt-1 text-xs text-slate-400">Student analytics will appear after examination attempts are completed.</p>
+                                    </td>
+                                </tr>
                             @endforelse
 
                         </tbody>

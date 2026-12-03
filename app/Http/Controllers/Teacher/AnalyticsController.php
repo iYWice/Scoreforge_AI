@@ -107,6 +107,20 @@ class AnalyticsController extends Controller
                     'student' => $student,
                     'average' => round($scores->average(), 2),
                     'attempts' => $studentAttempts->count(),
+                    'score_history' => $studentAttempts
+                        ->sortBy('submitted_at')
+                        ->map(function ($attempt) {
+                            $percentage = ($attempt->total_score ?? 0) > 0
+                                ? (($attempt->score ?? 0) / $attempt->total_score) * 100
+                                : 0;
+
+                            return [
+                                'exam' => $attempt->exam?->title ?? 'Exam unavailable',
+                                'percentage' => round($percentage, 2),
+                            ];
+                        })
+                        ->values()
+                        ->all(),
                 ];
             })
             ->sortByDesc('average')
@@ -157,15 +171,6 @@ class AnalyticsController extends Controller
             })
             ->values();
 
-        $studentChartData = $studentRankings
-            ->take(12)
-            ->map(fn (array $ranking) => [
-                'label' => trim(($ranking['student']?->fname ?? '').' '.($ranking['student']?->lname ?? '')) ?: 'Student',
-                'average' => $ranking['average'],
-                'attempts' => $ranking['attempts'],
-            ])
-            ->values();
-
         return view('teacher.analytics.index', compact(
             'totalAttempts',
             'averageScore',
@@ -177,8 +182,7 @@ class AnalyticsController extends Controller
             'studentRankings',
             'improvingStudents',
             'decliningStudents',
-            'examPerformance',
-            'studentChartData'
+            'examPerformance'
         ));
     }
 

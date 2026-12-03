@@ -37,23 +37,41 @@
     @endif
 
     <form method="GET" action="{{ route('admin.users.index') }}"
-        class="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_190px_auto] sm:items-center aiq-panel p-4">
-        <input type="search" name="search" value="{{ request('search') }}"
-            placeholder="Search name or email..."
-            class="w-full min-w-0 rounded-xl border-slate-300 text-sm aiq-field">
+        class="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_170px_190px_190px_auto] sm:items-end aiq-panel p-4">
+        <label class="block min-w-0 text-xs font-semibold text-slate-600">
+            Search
+            <input type="search" name="search" value="{{ request('search') }}"
+                placeholder="Name or email..."
+                class="mt-1 w-full min-w-0 rounded-xl border-slate-300 text-sm aiq-field">
+        </label>
 
-        <select name="role" class="w-full rounded-xl border-slate-300 text-sm aiq-field">
-            <option value="">All Roles</option>
-            @foreach(['admin', 'teacher', 'student'] as $role)
-            <option value="{{ $role }}" @selected(request('role')===$role)>
-                {{ ucfirst($role) }}
-            </option>
-            @endforeach
-        </select>
+        <label class="block text-xs font-semibold text-slate-600">
+            Role
+            <select name="role" class="mt-1 w-full rounded-xl border-slate-300 text-sm aiq-field">
+                <option value="">All Roles</option>
+                @foreach(['admin', 'teacher', 'student'] as $role)
+                <option value="{{ $role }}" @selected(request('role')===$role)>
+                    {{ ucfirst($role) }}
+                </option>
+                @endforeach
+            </select>
+        </label>
+
+        <label class="block text-xs font-semibold text-slate-600">
+            From
+            <input type="datetime-local" name="date_from" value="{{ request('date_from') }}"
+                class="mt-1 w-full rounded-xl border-slate-300 text-sm aiq-field">
+        </label>
+
+        <label class="block text-xs font-semibold text-slate-600">
+            Until
+            <input type="datetime-local" name="date_to" value="{{ request('date_to') }}"
+                class="mt-1 w-full rounded-xl border-slate-300 text-sm aiq-field">
+        </label>
 
         <div class="flex gap-2">
             <button class="rounded-xl bg-slate-900 px-5 py-2 text-sm font-medium text-white aiq-button aiq-button-secondary">Apply</button>
-            @if(request()->filled('search') || request()->filled('role'))
+            @if(request()->filled('search') || request()->filled('role') || request()->filled('date_from') || request()->filled('date_to'))
                 <a href="{{ route('admin.users.index') }}" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 aiq-button aiq-button-secondary">Clear</a>
             @endif
         </div>

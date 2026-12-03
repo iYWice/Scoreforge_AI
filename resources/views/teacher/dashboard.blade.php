@@ -656,6 +656,16 @@
 
                 </a>
 
+                <a
+                    href="{{ route('teacher.analytics.export') }}"
+                    class="group flex items-center justify-between border-t border-slate-800 py-4 transition-all duration-200 hover:pl-2 active:scale-[0.98]">
+                    <div>
+                        <p class="text-sm font-bold">Class or exam report</p>
+                        <p class="mt-1 text-xs text-slate-500">Download completed student results</p>
+                    </div>
+                    <span class="text-slate-500 transition-all duration-300 group-hover:translate-x-1 group-hover:text-indigo-400" aria-hidden="true">↓</span>
+                </a>
+
             </div>
 
         </div>

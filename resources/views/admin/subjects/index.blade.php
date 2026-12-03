@@ -24,6 +24,26 @@
         </div>
     @endif
 
+    <form method="GET" action="{{ route('admin.subjects.index') }}"
+        class="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 aiq-panel sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
+        <label class="block text-xs font-semibold text-slate-600">
+            From
+            <input type="datetime-local" name="date_from" value="{{ request('date_from') }}"
+                class="mt-1 w-full rounded-xl border-slate-300 text-sm aiq-field">
+        </label>
+        <label class="block text-xs font-semibold text-slate-600">
+            Until
+            <input type="datetime-local" name="date_to" value="{{ request('date_to') }}"
+                class="mt-1 w-full rounded-xl border-slate-300 text-sm aiq-field">
+        </label>
+        <div class="flex gap-2">
+            <button class="rounded-xl bg-slate-900 px-5 py-2 text-sm font-medium text-white aiq-button aiq-button-secondary">Apply</button>
+            @if(request()->filled('date_from') || request()->filled('date_to'))
+                <a href="{{ route('admin.subjects.index') }}" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 aiq-button aiq-button-secondary">Clear</a>
+            @endif
+        </div>
+    </form>
+
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white aiq-panel">
         <table class="min-w-full text-left text-sm">
             <thead class="bg-slate-50 text-slate-600">

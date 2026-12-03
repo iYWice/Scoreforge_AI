@@ -69,7 +69,7 @@ $weakestTopic = $weakTopics->first();
             </div>
 
 
-            <div class="flex items-center gap-4">
+            <div class="flex flex-wrap items-center gap-3">
 
                 <div class="hidden text-right sm:block">
 
@@ -105,6 +105,13 @@ $weakestTopic = $weakTopics->first();
                     </span>
 
                 </button>
+
+                <a
+                    href="{{ route('student.exam-history.export') }}"
+                    class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700 aiq-button aiq-button-secondary">
+                    Download my results
+                    <span aria-hidden="true">↓</span>
+                </a>
 
             </div>
 
