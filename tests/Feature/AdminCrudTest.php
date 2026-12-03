@@ -4,6 +4,7 @@ use App\Models\ClassSubject;
 use App\Models\SchoolClass;
 use App\Models\Subject;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 test('example', function () {
     $response = $this->get('/');
@@ -53,6 +54,39 @@ it('shows subject class and exam pages to an admin', function () {
     $this->actingAs($admin)
         ->get(route('admin.exams.index'))
         ->assertSuccessful();
+});
+
+it('shows the admin department directory as responsive department cards', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    DB::table('departments')->insert([
+        [
+            'code' => 'IT',
+            'name' => 'Information Technology',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ],
+        [
+            'code' => 'ENG',
+            'name' => 'Engineering',
+            'is_active' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ],
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.department-directory.index'))
+        ->assertSuccessful()
+        ->assertSee('Department directory')
+        ->assertSee('Information Technology')
+        ->assertSee('Engineering')
+        ->assertSee('xl:grid-cols-3', false)
+        ->assertSee('View teachers')
+        ->assertSee('View sections')
+        ->assertSee('Download CSV')
+        ->assertSee('Download PDF');
 });
 
 it('allows an admin to delete a class with no students subjects or examinations', function () {
