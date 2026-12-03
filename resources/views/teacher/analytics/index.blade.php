@@ -53,7 +53,8 @@ $examChartLowest = collect($examPerformance)->pluck('lowest')->values();
         section: 'performance',
         studentSearch: '',
         studentFilter: 'all',
-        chartType: 'bar'
+        chartType: 'bar',
+        selectedScope: @js($selectedScope)
     }"
     class="aiq-analytics-page space-y-8">
 
@@ -206,6 +207,35 @@ $examChartLowest = collect($examPerformance)->pluck('lowest')->values();
 
     </nav>
 
+    <form method="GET" action="{{ route('teacher.analytics.index') }}" class="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-indigo-600">Analytics scope</p>
+            <p class="mt-1 text-xs text-slate-500">Apply one class selection to the chart, totals, and student performance ranking.</p>
+        </div>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <label class="text-xs font-semibold text-slate-600">
+                Show
+                <select name="scope" x-model="selectedScope" class="mt-1 block w-full min-w-52 rounded-xl border-slate-200 bg-white px-3 py-2.5 text-sm aiq-field">
+                    <option value="all">All your classes</option>
+                    @if($teacherDepartments->isNotEmpty())
+                        <option value="department">Classes in assigned departments</option>
+                    @endif
+                    <option value="class">One class</option>
+                </select>
+            </label>
+            <label x-cloak x-show="selectedScope === 'class'" class="text-xs font-semibold text-slate-600">
+                Class
+                <select name="class_id" :disabled="selectedScope !== 'class'" :required="selectedScope === 'class'" class="mt-1 block w-full min-w-52 rounded-xl border-slate-200 bg-white px-3 py-2.5 text-sm aiq-field">
+                    <option value="">Choose a class</option>
+                    @foreach($availableClasses as $class)
+                        <option value="{{ $class->id }}" @selected($selectedClassId === $class->id)>{{ $class->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <button type="submit" class="aiq-button aiq-button-primary rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">Apply</button>
+        </div>
+    </form>
+
 
 
     {{-- ====================================================== --}}
@@ -226,6 +256,21 @@ $examChartLowest = collect($examPerformance)->pluck('lowest')->values();
 
         <section>
 
+            <div class="mb-6 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-3">
+                <div>
+                    <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-slate-400">Name</p>
+                    <p class="mt-1 text-sm font-bold text-slate-800">{{ trim(auth()->user()->fname.' '.auth()->user()->lname) ?: auth()->user()->name }}</p>
+                </div>
+                <div>
+                    <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-slate-400">ID</p>
+                    <p class="mt-1 text-sm font-bold text-slate-800">{{ auth()->user()->role === 'teacher' ? (auth()->user()->teacher_id ?? '—') : (auth()->user()->role === 'student' ? (auth()->user()->student_id ?? '—') : '—') }}</p>
+                </div>
+                <div>
+                    <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-slate-400">Department</p>
+                    <p class="mt-1 text-sm font-bold text-slate-800">{{ auth()->user()->role === 'admin' ? 'ADMIN' : ($teacherDepartments->pluck('name')->join(', ') ?: '—') }}</p>
+                </div>
+            </div>
+
             <div class="mb-6">
 
                 <p
@@ -233,6 +278,7 @@ $examChartLowest = collect($examPerformance)->pluck('lowest')->values();
                            tracking-[0.2em] text-slate-400">
                     Academic Pulse
                 </p>
+                <p class="mt-1 text-xs font-semibold text-slate-500">Viewing: {{ $scopeLabel }}</p>
 
                 <h2
                     class="mt-1 text-lg font-extrabold

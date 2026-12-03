@@ -7,6 +7,21 @@
 
 <div class="space-y-6 aiq-admin-dashboard">
 
+    <section class="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-3">
+        <div>
+            <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-slate-400">Name</p>
+            <p class="mt-1 text-sm font-bold text-slate-800">{{ trim(auth()->user()->fname.' '.auth()->user()->lname) ?: auth()->user()->name }}</p>
+        </div>
+        <div>
+            <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-slate-400">ID</p>
+            <p class="mt-1 text-sm font-bold text-slate-800">{{ auth()->id() }}</p>
+        </div>
+        <div>
+            <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-slate-400">Department</p>
+            <p class="mt-1 text-sm font-bold text-slate-800">ADMIN</p>
+        </div>
+    </section>
+
     <div class="flex flex-wrap items-end justify-between gap-4 aiq-panel aiq-panel-interactive p-5 sm:p-6">
         <div>
             <h1 class="text-2xl font-bold text-slate-900">System Overview</h1>

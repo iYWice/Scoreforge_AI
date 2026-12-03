@@ -4,14 +4,20 @@ namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
 use App\Models\Exam;
-use App\Models\Question;
 use App\Models\ExamAttempt;
+use App\Models\Question;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
     public function index()
     {
         $teacherId = auth()->id();
+        $teacherDepartments = DB::table('departments as departments')
+            ->join('department_teacher as assignments', 'assignments.department_id', '=', 'departments.id')
+            ->where('assignments.teacher_id', $teacherId)
+            ->orderBy('departments.name')
+            ->pluck('departments.name');
 
         // Total exams created by this teacher
         $totalExams = Exam::where('created_by', $teacherId)->count();
@@ -37,7 +43,8 @@ class DashboardController extends Controller
             'totalExams',
             'totalQuestions',
             'totalAttempts',
-            'averageScore'
+            'averageScore',
+            'teacherDepartments'
         ));
     }
 }

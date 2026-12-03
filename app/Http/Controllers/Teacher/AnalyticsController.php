@@ -14,18 +14,89 @@ use App\Services\ExamAnalyticsService;
 use App\Services\GeminiService;
 use Dompdf\Dompdf;
 use Dompdf\Options;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Throwable;
 
 class AnalyticsController extends Controller
 {
-    public function index()
+    public function index(Request $request): View
     {
-        $teacherId = auth()->id();
+        $teacherId = $request->user()->getKey();
 
-        // Only exams created by this teacher
-        $examIds = Exam::where('created_by', $teacherId)
+        $teacherDepartments = DB::table('departments as departments')
+            ->join('department_teacher as assignments', 'assignments.department_id', '=', 'departments.id')
+            ->where('assignments.teacher_id', $teacherId)
+            ->orderBy('departments.name')
+            ->get(['departments.id', 'departments.name']);
+
+        $departmentIds = $teacherDepartments->pluck('id');
+
+        $teacherClassIds = SchoolClass::query()
+            ->where(function (Builder $query) use ($teacherId) {
+                $query->where('created_by', $teacherId)
+                    ->orWhereHas('classSubjects', function (Builder $query) use ($teacherId) {
+                        $query->where('teacher_id', $teacherId);
+                    })
+                    ->orWhereHas('exams', function (Builder $query) use ($teacherId) {
+                        $query->where('created_by', $teacherId);
+                    });
+            })
             ->pluck('id');
+
+        $departmentClassIds = SchoolClass::query()
+            ->whereIn('department_id', $departmentIds)
+            ->pluck('id');
+
+        $accessibleClassIds = $teacherClassIds
+            ->merge($departmentClassIds)
+            ->unique()
+            ->values();
+
+        $availableClasses = SchoolClass::query()
+            ->whereIn('id', $accessibleClassIds)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $validated = $request->validate([
+            'scope' => ['nullable', Rule::in(['all', 'department', 'class'])],
+            'class_id' => [
+                'nullable',
+                'integer',
+                Rule::in($accessibleClassIds->all()),
+                'required_if:scope,class',
+            ],
+        ]);
+
+        $selectedScope = $validated['scope'] ?? 'all';
+        $selectedClassId = isset($validated['class_id'])
+            ? (int) $validated['class_id']
+            : null;
+
+        $examQuery = Exam::query();
+
+        if ($selectedScope === 'all') {
+            $examQuery->where(function (Builder $query) use ($teacherId, $teacherClassIds) {
+                $query->where('created_by', $teacherId)
+                    ->orWhereIn('class_id', $teacherClassIds);
+            });
+        } elseif ($selectedScope === 'department') {
+            $examQuery->whereIn('class_id', $departmentClassIds);
+        } else {
+            $examQuery->where('class_id', $selectedClassId);
+        }
+
+        $examIds = $examQuery->pluck('id');
+
+        $scopeLabel = match ($selectedScope) {
+            'department' => 'All classes in your assigned departments',
+            'class' => 'One class: '.$availableClasses->firstWhere('id', $selectedClassId)?->name,
+            default => 'All your classes',
+        };
 
         // Completed attempts from teacher's exams
         $attempts = ExamAttempt::with([
@@ -182,7 +253,12 @@ class AnalyticsController extends Controller
             'studentRankings',
             'improvingStudents',
             'decliningStudents',
-            'examPerformance'
+            'examPerformance',
+            'availableClasses',
+            'selectedScope',
+            'selectedClassId',
+            'scopeLabel',
+            'teacherDepartments'
         ));
     }
 

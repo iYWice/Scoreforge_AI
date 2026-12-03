@@ -10,12 +10,20 @@ use App\Models\Recommendation;
 use App\Models\StudentAnalytics;
 use App\Services\StudentPerformanceService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
     public function index(StudentPerformanceService $performanceService)
     {
         $studentId = auth()->id();
+        $studentDepartments = DB::table('class_enrollments as enrollments')
+            ->join('classes as classes', 'classes.id', '=', 'enrollments.class_id')
+            ->join('departments as departments', 'departments.id', '=', 'classes.department_id')
+            ->where('enrollments.student_id', $studentId)
+            ->orderBy('departments.name')
+            ->distinct()
+            ->pluck('departments.name');
 
         $attempts = ExamAttempt::with('exam')
             ->where('student_id', $studentId)
@@ -73,7 +81,8 @@ class DashboardController extends Controller
                 'performance',
                 'prediction',
                 'readiness',
-                'leaderboard'
+                'leaderboard',
+                'studentDepartments'
             )
         );
     }

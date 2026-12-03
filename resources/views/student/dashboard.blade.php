@@ -38,6 +38,20 @@ $weakestTopic = $weakTopics->first();
     }"
     class="space-y-10 aiq-student-dashboard">
 
+    <section class="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-3">
+        <div>
+            <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-slate-400">Name</p>
+            <p class="mt-1 text-sm font-bold text-slate-800">{{ trim(auth()->user()->fname.' '.auth()->user()->lname) ?: auth()->user()->name }}</p>
+        </div>
+        <div>
+            <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-slate-400">ID</p>
+            <p class="mt-1 text-sm font-bold text-slate-800">{{ auth()->user()->student_id ?? '—' }}</p>
+        </div>
+        <div>
+            <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-slate-400">Department</p>
+            <p class="mt-1 text-sm font-bold text-slate-800">{{ $studentDepartments->join(', ') ?: '—' }}</p>
+        </div>
+    </section>
 
     {{-- ====================================================== --}}
     {{-- STUDENT INTRO                                          --}}
