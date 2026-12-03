@@ -76,6 +76,11 @@
                 <tr>
                     <td class="px-5 py-4 font-medium text-slate-900">
                         {{ $user->fname }} {{ $user->lname }}
+                        @if($user->role !== 'admin')
+                        <p class="mt-1 text-xs font-bold text-indigo-600">
+                            Account ID: {{ $user->role === 'teacher' ? ($user->teacher_id ?? '—') : ($user->student_id ?? '—') }}
+                        </p>
+                        @endif
                     </td>
                     <td class="px-5 py-4 font-mono text-xs text-slate-600">
                         {{ $user->role === 'teacher' ? ($user->teacher_id ?? '—') : ($user->student_id ?? '—') }}

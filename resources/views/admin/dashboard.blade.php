@@ -56,6 +56,11 @@
                     <p class="text-xs text-slate-500">
                         {{ $user->email }}
                     </p>
+                    @if($user->role !== 'admin')
+                    <p class="mt-1 text-xs font-bold text-indigo-600">
+                        Account ID: {{ $user->role === 'teacher' ? ($user->teacher_id ?? '—') : ($user->student_id ?? '—') }}
+                    </p>
+                    @endif
                 </div>
                 <span class="text-sm capitalize text-slate-500 aiq-badge">
                     {{ $user->role }}

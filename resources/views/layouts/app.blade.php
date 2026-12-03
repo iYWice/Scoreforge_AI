@@ -955,11 +955,19 @@
                                         {{ auth()->user()->lname }}
                                     </p>
 
-                                    <p
-                                        class="mt-0.5 text-xs
-                                           capitalize text-slate-400">
+                                    @php
+                                        $headerAccountId = auth()->user()->role === 'teacher'
+                                            ? auth()->user()->teacher_id
+                                            : (auth()->user()->role === 'student' ? auth()->user()->student_id : null);
+                                    @endphp
+                                    <p class="mt-0.5 text-xs capitalize text-slate-400">
                                         {{ auth()->user()->role }} account
                                     </p>
+                                    @if($headerAccountId)
+                                    <p class="mt-1 text-xs font-bold text-indigo-600">
+                                        Account ID: <span class="font-mono">{{ $headerAccountId }}</span>
+                                    </p>
+                                    @endif
                                     <a
                                         href="{{ route('profile.edit') }}"
                                         class="block rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-700">

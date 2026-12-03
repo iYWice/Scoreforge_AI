@@ -86,6 +86,19 @@
                 <p class="mt-1 text-xs text-slate-500">Your role can’t be changed from this page.</p>
             </div>
 
+            @php
+                $profileAccountId = $user->role === 'teacher'
+                    ? $user->teacher_id
+                    : ($user->role === 'student' ? $user->student_id : null);
+            @endphp
+            @if($profileAccountId)
+            <div class="rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-3">
+                <span class="block text-[9px] font-extrabold uppercase tracking-[0.16em] text-indigo-500">Generated Account ID</span>
+                <p class="mt-1 font-mono text-xl font-black tracking-[0.12em] text-slate-950">{{ $profileAccountId }}</p>
+                <p class="mt-1 text-xs text-slate-500">Use this ID for account identification and school records.</p>
+            </div>
+            @endif
+
             <button
                 type="submit"
                 class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 aiq-button aiq-button-primary">
