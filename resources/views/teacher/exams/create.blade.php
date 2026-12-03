@@ -67,6 +67,7 @@
                class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">
             Total Items
         </label>
+
         <input
             type="number"
             id="total_items"
@@ -79,7 +80,11 @@
             <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
         @enderror
     </div>
-
+        <p class="mt-2 text-sm text-slate-600">
+    Saving the last required question publishes this exam automatically.
+    Students can start it at the scheduled opening time, or immediately
+    if you leave the opening time blank.
+</p>
     <div>
         <label for="duration"
                class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">

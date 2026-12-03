@@ -166,4 +166,35 @@ class Exam extends Model
     {
         return $this->belongsTo(ClassSubject::class, 'class_subject_id');
     }
+
+    public function publishWhenComplete(): bool
+{
+    if ($this->status !== 'draft' || $this->class_subject_id === null) {
+        return false;
+    }
+
+    if ($this->closes_at !== null && now()->gte($this->closes_at)) {
+        return false;
+    }
+
+    $requiredItems = (int) $this->total_items;
+
+    if ($requiredItems < 1 || $this->questions()->count() !== $requiredItems) {
+        return false;
+    }
+
+    $this->update(['status' => 'published']);
+
+    app(\App\Services\ActivityLogger::class)->log(
+        'exam.published',
+        'Exam published automatically after all required questions were saved.',
+        $this,
+        [
+            'class_subject_id' => $this->class_subject_id,
+            'total_items' => $requiredItems,
+        ]
+    );
+
+    return true;
+}
 }

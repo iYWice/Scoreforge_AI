@@ -8,6 +8,8 @@ use App\Models\Exam;
 use App\Models\Question;
 use App\Models\QuestionOption;
 use App\Models\QuestionGenerationSession;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class QuestionController extends Controller
 {
@@ -206,52 +208,53 @@ class QuestionController extends Controller
     |--------------------------------------------------------------------------
     */
 
-        $question = Question::create([
-            'exam_id' => $exam->id,
-            'question_type' => $validated['question_type'],
-            'question_text' => $validated['question_text'],
-            'topic' => $validated['topic'] ?? null,
-            'correct_answer' => $correctAnswer,
-            'points' => $validated['points'],
+    $published = DB::transaction(function () use ($exam, $validated, $correctAnswer) {
+    $lockedExam = Exam::query()
+        ->lockForUpdate()
+        ->findOrFail($exam->id);
+
+    if ($lockedExam->questions()->count() >= (int) $lockedExam->total_items) {
+        throw ValidationException::withMessages([
+            'question_text' => 'This exam already has its required number of questions.',
         ]);
+    }
 
-        /*
-    |--------------------------------------------------------------------------
-    | Save MCQ Options
-    |--------------------------------------------------------------------------
-    */
+    $question = Question::create([
+        'exam_id' => $lockedExam->id,
+        'question_type' => $validated['question_type'],
+        'question_text' => $validated['question_text'],
+        'topic' => $validated['topic'] ?? null,
+        'correct_answer' => $correctAnswer,
+        'points' => $validated['points'],
+    ]);
 
-        if ($validated['question_type'] === 'mcq') {
-
-            foreach (
-                $validated['options']
-                as $index => $option
-            ) {
-
-                QuestionOption::create([
-                    'question_id' => $question->id,
-                    'option_text' => $option,
-                    'is_correct' =>
-                    $index ===
-                        (int) $validated['correct_option'],
-                ]);
-            }
+    if ($validated['question_type'] === 'mcq') {
+        foreach ($validated['options'] as $index => $option) {
+            QuestionOption::create([
+                'question_id' => $question->id,
+                'option_text' => $option,
+                'is_correct' => (int) $index === (int) $validated['correct_option'],
+            ]);
         }
-        app(\App\Services\ActivityLogger::class)->log(
-            'question.created',
-            'Teacher added a question to an examination.',
-            $question,
-            ['exam_id' => $exam->id, 'question_type' => $question->question_type]
-        );
+    }
 
-        return redirect()
-            ->route(
-                'teacher.exams.questions',
-                $exam->id
-            )
-            ->with(
-                'success',
-                'Question added successfully.'
-            );
+    app(\App\Services\ActivityLogger::class)->log(
+        'question.created',
+        'Teacher added a question to an examination.',
+        $question,
+        [
+            'exam_id' => $lockedExam->id,
+            'question_type' => $question->question_type,
+        ]
+    );
+
+    return $lockedExam->publishWhenComplete();
+});
+
+return redirect()
+    ->route('teacher.exams.questions', $exam->id)
+    ->with('success', $published
+        ? 'Final question saved. The exam is now published.'
+        : 'Question added successfully.');
     }
 }
