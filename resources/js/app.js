@@ -293,7 +293,21 @@ function initializeAnalyticsCharts() {
     }
 }
 
+function preventDuplicateSubmit() {
+    document.querySelectorAll('form').forEach((form) => {
+        if (form.dataset.aiqSubmitGuard === 'true') return;
+        form.dataset.aiqSubmitGuard = 'true';
+        form.addEventListener('submit', () => {
+            form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((button) => {
+                button.disabled = true;
+                button.classList.add('opacity-70', 'cursor-wait');
+            });
+        });
+    });
+}
+
 window.addEventListener('DOMContentLoaded', () => {
+    preventDuplicateSubmit();
     setTimeout(enhanceSystemTables, 0);
     setTimeout(initializeAnalyticsCharts, 0);
 });

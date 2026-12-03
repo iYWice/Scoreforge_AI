@@ -196,6 +196,10 @@ $weakestTopic = $weakTopics->first();
                             name="exam_code"
                             placeholder="EXAM-8920"
                             autocomplete="off"
+                            autocapitalize="characters"
+                            spellcheck="false"
+                            maxlength="20"
+                            oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9-]/g, '')"
                             required
                             class="min-w-0 flex-1 rounded-xl border
                                    border-slate-200 bg-slate-50
@@ -233,6 +237,10 @@ $weakestTopic = $weakTopics->first();
                         </button>
 
                     </div>
+
+                    <p class="text-[10px] font-medium text-slate-400">
+                        Use the code shown in your class or by your teacher. Codes are case-insensitive.
+                    </p>
 
                 </form>
 

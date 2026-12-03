@@ -364,6 +364,28 @@ if (($attempt->total_score ?? 0) <= 0) {
 
 
         {{-- ====================================================== --}}
+        {{-- EXAM WORKFLOW                                         --}}
+        {{-- ====================================================== --}}
+        <section class="rounded-xl border border-slate-200 bg-white p-4 aiq-panel aiq-panel-interactive">
+            <div class="grid gap-3 sm:grid-cols-4">
+                @foreach([
+                    ['1', 'Setup', 'Exam details', $exam->status !== 'draft'],
+                    ['2', 'Questions', ($exam->questions_count ?? $exam->questions->count()).'/'.$exam->total_items.' items', ($exam->questions_count ?? $exam->questions->count()) >= $exam->total_items],
+                    ['3', 'Publication', ucfirst($exam->status), $exam->status === 'published'],
+                    ['4', 'Results', $totalAttempts.' responses', $totalAttempts > 0],
+                ] as [$step, $label, $detail, $complete])
+                    <div class="flex items-center gap-3">
+                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-black {{ $complete ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">{{ $complete ? '✓' : $step }}</span>
+                        <div>
+                            <p class="text-xs font-extrabold text-slate-800">{{ $label }}</p>
+                            <p class="mt-0.5 text-[10px] text-slate-400">{{ $detail }}</p>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+
+        {{-- ====================================================== --}}
         {{-- EXAM NAVIGATION                                        --}}
         {{-- ====================================================== --}}
 

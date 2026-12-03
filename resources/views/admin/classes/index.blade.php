@@ -43,9 +43,12 @@
             placeholder="Search class, code, subject or teacher..."
             class="w-full min-w-0 rounded-xl border-slate-300 text-sm aiq-field">
 
-        <button class="rounded-xl bg-slate-900 px-5 py-2 text-sm font-medium text-white aiq-button aiq-button-secondary">
-            Search
-        </button>
+        <div class="flex gap-2">
+            <button class="rounded-xl bg-slate-900 px-5 py-2 text-sm font-medium text-white aiq-button aiq-button-secondary">Search</button>
+            @if(request()->filled('search'))
+                <a href="{{ route('admin.classes.index') }}" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 aiq-button aiq-button-secondary">Clear</a>
+            @endif
+        </div>
     </form>
 
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white aiq-panel">

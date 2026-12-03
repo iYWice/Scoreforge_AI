@@ -26,10 +26,16 @@
     </div>
 
     <form method="GET" action="{{ route('student.exam.history') }}" class="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <input type="datetime-local" name="date_from" value="{{ request('date_from') }}" class="rounded-xl border-slate-300 text-sm" aria-label="Submitted from">
-        <input type="datetime-local" name="date_to" value="{{ request('date_to') }}" class="rounded-xl border-slate-300 text-sm" aria-label="Submitted until">
-        <button class="rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white">Apply Filters</button>
-        <a href="{{ route('student.exam.history') }}" class="rounded-xl border border-slate-200 px-4 py-2 text-center text-xs font-bold text-slate-600">Clear</a>
+        <div>
+            <label for="student-date-from" class="mb-1 block text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Submitted from</label>
+            <input id="student-date-from" type="datetime-local" name="date_from" value="{{ request('date_from') }}" class="w-full rounded-xl border-slate-300 text-sm">
+        </div>
+        <div>
+            <label for="student-date-to" class="mb-1 block text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Submitted until</label>
+            <input id="student-date-to" type="datetime-local" name="date_to" value="{{ request('date_to') }}" class="w-full rounded-xl border-slate-300 text-sm">
+        </div>
+        <button class="mt-auto rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white">Apply filters</button>
+        <a href="{{ route('student.exam.history') }}" class="mt-auto rounded-xl border border-slate-200 px-4 py-2 text-center text-xs font-bold text-slate-600">Clear filters</a>
     </form>
 
     <div class="grid gap-3">
@@ -62,16 +68,20 @@
                         {{ $attempt->score ?? 0 }} / {{ $attempt->total_score ?? 0 }}
                         ({{ number_format($percentage, 1) }}%)
                     </p>
-                    <span class="text-xs font-bold {{ $passed ? 'text-emerald-600' : 'text-rose-600' }}">
-                        {{ $passed ? 'Passed' : 'Needs improvement' }}
-                    </span>
                 </div>
 
-                <a
-                    href="{{ route('student.exam.result', $attempt) }}"
-                    class="text-sm font-bold text-indigo-600 hover:text-indigo-800 aiq-button aiq-button-secondary">
-                    View result →
-                </a>
+                <div class="flex flex-col items-end gap-2">
+                    <a
+                        href="{{ route('student.exam.result', $attempt) }}"
+                        class="inline-flex rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white transition hover:bg-indigo-600 aiq-button aiq-button-primary">
+                        View result →
+                    </a>
+                    @if($passed)
+                        <span class="text-[10px] font-bold text-emerald-600">Passing result</span>
+                    @else
+                        <span class="text-[10px] font-bold text-rose-600">Needs review</span>
+                    @endif
+                </div>
             </article>
         @empty
             <div class="py-12 text-center aiq-panel">

@@ -714,20 +714,34 @@
 
 
 
-                        {{-- Performance --}}
+                        {{-- Exam History --}}
                         <a
-                            href="{{ url('/student/exam-history') }}#performance"
+                            href="{{ route('student.exam.history') }}"
                             class="relative flex h-full items-center
            px-4 text-sm font-semibold
-           text-slate-500
            transition hover:text-indigo-600
-           active:scale-95">
+           active:scale-95
+           {{ request()->routeIs('student.exam.history')
+               ? 'text-slate-950'
+               : 'text-slate-500' }}">
                             History
+                            @if(request()->routeIs('student.exam.history'))
+                            <span class="absolute inset-x-4 bottom-0 h-[3px] rounded-t-full bg-indigo-600"></span>
+                            @endif
                         </a>
+
+                        {{-- Feedback --}}
                         <a href="{{ route('student.feedback.index') }}"
-   class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">
-    Teacher Feedback
-</a>
+                            class="relative flex h-full items-center px-4 text-sm font-semibold
+                                   transition hover:text-indigo-600 active:scale-95
+                                   {{ request()->routeIs('student.feedback.*')
+                                       ? 'text-slate-950'
+                                       : 'text-slate-500' }}">
+                            Feedback
+                            @if(request()->routeIs('student.feedback.*'))
+                            <span class="absolute inset-x-4 bottom-0 h-[3px] rounded-t-full bg-indigo-600"></span>
+                            @endif
+                        </a>
 
                         <!-- <span
                             class="flex h-full items-center
@@ -1056,86 +1070,42 @@
                     class="border-t border-slate-100 py-3 lg:hidden">
 
                     <div class="grid gap-1">
-
                         @if(auth()->user()->role === 'teacher')
-
-                        <a
-                            href="{{ url('/teacher/dashboard') }}"
-                            class="rounded-xl px-4 py-3
-                                   text-sm font-semibold
-                                   transition-all
-                                   hover:bg-slate-100
-                                   active:scale-[0.98]">
-                            Overview
-                        </a>
-
-                        <a
-                            href="{{ url('/teacher/exams') }}"
-                            class="rounded-xl px-4 py-3
-                                   text-sm font-semibold
-                                   transition-all
-                                   hover:bg-slate-100
-                                   active:scale-[0.98]">
-                            Exams
-                        </a>
-
-                        <a
-                            href="{{ route('teacher.classes.index') }}"
-                            class="rounded-xl px-4 py-3
-                                   text-sm font-semibold
-                                   transition-all
-                                   hover:bg-slate-100
-                                   active:scale-[0.98]">
-                            Classes & Subjects
-                        </a>
-                        <a
-    href="{{ route('teacher.subjects.index') }}"
-    class="rounded-xl px-4 py-3 text-sm font-semibold transition-all hover:bg-slate-100">
-    Subjects
-</a>
-
-                        <a
-                            href="{{ route('teacher.analytics.index') }}"
-                            class="rounded-xl px-4 py-3
-                                   text-sm font-semibold
-                                   transition-all
-                                   hover:bg-slate-100
-                                   active:scale-[0.98]">
-                            Analytics
-                        </a>
+                            @foreach([
+                                ['Overview', route('teacher.dashboard'), request()->routeIs('teacher.dashboard')],
+                                ['Exams', route('teacher.exams.index'), request()->routeIs('teacher.exams.*') || request()->routeIs('teacher.questions.*') || request()->routeIs('teacher.ai-questions.*')],
+                                ['Classes', route('teacher.classes.index'), request()->routeIs('teacher.classes.*')],
+                                ['Subjects', route('teacher.subjects.index'), request()->routeIs('teacher.subjects.*')],
+                                ['Analytics', route('teacher.analytics.index'), request()->routeIs('teacher.analytics.*')],
+                            ] as [$label, $url, $active])
+                            <a href="{{ $url }}" class="rounded-xl px-4 py-3 text-sm font-semibold transition-all hover:bg-slate-100 active:scale-[0.98] {{ $active ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600' }}">{{ $label }}</a>
+                            @endforeach
 
                         @elseif(auth()->user()->role === 'student')
+                            @foreach([
+                                ['Overview', route('student.dashboard'), request()->routeIs('student.dashboard')],
+                                ['Take Exam', route('student.exam.code'), request()->routeIs('student.exam.*')],
+                                ['Classes', route('student.classes.index'), request()->routeIs('student.classes.*')],
+                                ['History', route('student.exam.history'), request()->routeIs('student.exam.history')],
+                                ['Feedback', route('student.feedback.index'), request()->routeIs('student.feedback.*')],
+                            ] as [$label, $url, $active])
+                            <a href="{{ $url }}" class="rounded-xl px-4 py-3 text-sm font-semibold transition-all hover:bg-slate-100 active:scale-[0.98] {{ $active ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600' }}">{{ $label }}</a>
+                            @endforeach
 
-                        <a
-                            href="{{ url('/student/dashboard') }}"
-                            class="rounded-xl px-4 py-3
-                                   text-sm font-semibold
-                                   transition hover:bg-slate-100">
-                            Overview
-                        </a>
-
-                        <a
-                            href="{{ url('/student/exam') }}"
-                            class="rounded-xl px-4 py-3
-                                   text-sm font-semibold
-                                   transition hover:bg-slate-100">
-                            Take Exam
-                        </a>
-
-                        @else
-
-                        <a
-                            href="{{ url('/admin/dashboard') }}"
-                            class="rounded-xl px-4 py-3
-                                   text-sm font-semibold
-                                   transition hover:bg-slate-100">
-                            Overview
-                        </a>
-
-
+                        @elseif(auth()->user()->role === 'admin')
+                            @foreach([
+                                ['Overview', route('admin.dashboard'), request()->routeIs('admin.dashboard')],
+                                ['Users', route('admin.users.index'), request()->routeIs('admin.users.*')],
+                                ['Departments', route('admin.department-directory.index'), request()->routeIs('admin.department-directory.*')],
+                                ['Classes', route('admin.classes.index'), request()->routeIs('admin.classes.*')],
+                                ['Exams', route('admin.exams.index'), request()->routeIs('admin.exams.*')],
+                                ['Subjects', route('admin.subjects.index'), request()->routeIs('admin.subjects.*')],
+                                ['Activity Logs', route('admin.activity-logs.index'), request()->routeIs('admin.activity-logs.*')],
+                                ['Settings', route('admin.settings.index'), request()->routeIs('admin.settings.*')],
+                            ] as [$label, $url, $active])
+                            <a href="{{ $url }}" class="rounded-xl px-4 py-3 text-sm font-semibold transition-all hover:bg-slate-100 active:scale-[0.98] {{ $active ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600' }}">{{ $label }}</a>
+                            @endforeach
                         @endif
-
-
                     </div>
 
                 </div>
@@ -1175,13 +1145,11 @@
                                sm:justify-between">
 
                         <div>
-
-                            <p
-                                class="text-[10px] font-extrabold
-                                       uppercase tracking-[0.2em]
-                                       text-indigo-600">
-                                @yield('eyebrow', 'AI-Q Workspace')
-                            </p>
+                            <nav aria-label="Breadcrumb" class="mb-2 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-400">
+                                <span>{{ ucfirst(auth()->user()->role) }} Workspace</span>
+                                <span aria-hidden="true">/</span>
+                                <span class="text-indigo-600">@yield('eyebrow', 'AI-Q')</span>
+                            </nav>
 
                             <h1
                                 class="mt-1 text-2xl font-extrabold
