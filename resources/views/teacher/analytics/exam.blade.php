@@ -32,6 +32,19 @@
         Exam Workspace →
     </a>
 
+    <a
+        href="{{ route('teacher.analytics.exam.export', [$exam, 'format' => 'csv']) }}"
+        class="aiq-button aiq-button-secondary inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-600">
+        CSV
+    </a>
+
+    <a
+        href="{{ route('teacher.analytics.exam.export', [$exam, 'format' => 'pdf']) }}"
+        target="_blank"
+        class="aiq-button aiq-button-primary inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-3.5 py-2.5 text-xs font-bold text-white">
+        PDF
+    </a>
+
 </div>
 
 @push('scripts')

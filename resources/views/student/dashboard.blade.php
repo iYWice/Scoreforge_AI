@@ -756,6 +756,46 @@ $weakestTopic = $weakTopics->first();
 
 
     {{-- ====================================================== --}}
+    {{-- LEADERBOARD                                           --}}
+    {{-- ====================================================== --}}
+
+    <section class="rounded-xl border border-slate-200 bg-white p-5 aiq-panel aiq-panel-interactive">
+        <div class="flex items-end justify-between gap-4">
+            <div>
+                <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-indigo-600">Leaderboard</p>
+                <h2 class="mt-1 text-lg font-extrabold text-slate-950">Top student performers</h2>
+            </div>
+            <span class="text-xs font-bold text-slate-400">Based on average score</span>
+        </div>
+
+        <div class="mt-5 grid gap-2">
+            @forelse($leaderboard as $ranked)
+                @php
+                    $isCurrentStudent = (int) $ranked->student_id === (int) auth()->id();
+                    $rank = $ranked->rank_position ?: $loop->iteration;
+                @endphp
+                <div class="flex items-center gap-3 rounded-xl border px-4 py-3 {{ $isCurrentStudent ? 'border-indigo-300 bg-indigo-50' : 'border-slate-100 bg-slate-50/60' }}">
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full {{ $rank <= 3 ? 'bg-amber-100 text-amber-700' : 'bg-white text-slate-600' }} text-xs font-black">#{{ $rank }}</span>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-bold text-slate-900">
+                            {{ trim(($ranked->student?->fname ?? '').' '.($ranked->student?->lname ?? '')) ?: 'Student' }}
+                            @if($isCurrentStudent)<span class="ml-1 text-xs font-semibold text-indigo-600">(You)</span>@endif
+                        </p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-sm font-black text-slate-950">{{ number_format((float) $ranked->average_score, 1) }}%</p>
+                        <p class="text-[10px] text-slate-400">{{ $ranked->total_attempts }} attempts</p>
+                    </div>
+                </div>
+            @empty
+                <p class="py-8 text-center text-sm text-slate-500">No completed leaderboard data yet.</p>
+            @endforelse
+        </div>
+    </section>
+
+
+
+    {{-- ====================================================== --}}
     {{-- RECENT EXAMS                                           --}}
     {{-- ====================================================== --}}
 

@@ -182,7 +182,7 @@ class ClassSubjectController extends Controller
         // This replaces the offering's current student list with the selected list.
         $classSubject->students()->sync($syncData);
 
-        return back()->with('success', 'Students assigned to the subject offering.');
+        return back()->with('success', 'Students assigned successfully. Offering rosters, exam eligibility, and student views are now refreshed.');
     }
 
     public function teacherSubjects()

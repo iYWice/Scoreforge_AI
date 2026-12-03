@@ -7,10 +7,13 @@ use App\Models\AiInsight;
 use App\Models\Exam;
 use App\Models\ExamAttempt;
 use App\Models\Prediction;
+use App\Models\SchoolClass;
 use App\Models\StudentAnalytics;
 use App\Services\ActivityLogger;
 use App\Services\ExamAnalyticsService;
 use App\Services\GeminiService;
+use Dompdf\Dompdf;
+use Dompdf\Options;
 use Illuminate\Support\Carbon;
 use Throwable;
 
@@ -394,6 +397,10 @@ class AnalyticsController extends Controller
 
                 'model' => config('services.gemini.model'),
 
+                'analytics_snapshot' => $analytics,
+                'analytics_hash' => hash('sha256', json_encode($analytics, JSON_UNESCAPED_UNICODE)),
+                'results_updated_at' => isset($latestSubmission) && $latestSubmission ? Carbon::parse($latestSubmission) : now(),
+
                 'generated_at' => now(),
             ]);
 
@@ -447,6 +454,10 @@ class AnalyticsController extends Controller
                 $analytics
             );
 
+            $latestSubmission = ExamAttempt::where('exam_id', $exam->id)
+                ->where('status', 'completed')
+                ->max('submitted_at');
+
             $aiInsight = AiInsight::create([
                 'exam_id' => $exam->id,
                 'generated_by' => auth()->id(),
@@ -459,6 +470,10 @@ class AnalyticsController extends Controller
                 'recommended_actions' => $generated['recommended_actions'],
 
                 'model' => config('services.gemini.model'),
+
+                'analytics_snapshot' => $analytics,
+                'analytics_hash' => hash('sha256', json_encode($analytics, JSON_UNESCAPED_UNICODE)),
+                'results_updated_at' => $latestSubmission ? Carbon::parse($latestSubmission) : now(),
 
                 'generated_at' => now(),
             ]);
@@ -545,6 +560,112 @@ class AnalyticsController extends Controller
         }, 'teacher-analytics-'.now()->format('Ymd-His').'.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    public function exportExam(Exam $exam)
+    {
+        abort_unless((int) $exam->created_by === (int) auth()->id(), 403);
+
+        $attempts = ExamAttempt::with(['student', 'exam.subject'])
+            ->where('exam_id', $exam->id)
+            ->where('status', 'completed')
+            ->latest('submitted_at')
+            ->get();
+
+        ActivityLogger::class;
+        app(ActivityLogger::class)->log('report.exam_exported', 'Teacher exported an exam report.', $exam);
+
+        $format = request()->string('format')->toString() === 'pdf' ? 'pdf' : 'csv';
+        $filename = 'exam-report-'.$exam->exam_code.'-'.now()->format('Ymd-His');
+
+        if ($format === 'pdf') {
+            $html = view('reports.exam', compact('exam', 'attempts'))->render();
+            $options = new Options;
+            $options->set('isRemoteEnabled', false);
+            $dompdf = new Dompdf($options);
+            $dompdf->loadHtml($html);
+            $dompdf->setPaper('A4', 'landscape');
+            $dompdf->render();
+
+            return response($dompdf->output(), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="'.$filename.'.pdf"',
+            ]);
+        }
+
+        return response()->streamDownload(function () use ($attempts, $exam): void {
+            $stream = fopen('php://output', 'w');
+            fputcsv($stream, ['Student', 'Account ID', 'Score', 'Total', 'Percentage', 'Status', 'Submitted At']);
+            foreach ($attempts as $attempt) {
+                $percentage = ($attempt->total_score ?? 0) > 0
+                    ? round((($attempt->score ?? 0) / $attempt->total_score) * 100, 2)
+                    : 0;
+                fputcsv($stream, [
+                    trim(($attempt->student?->fname ?? '').' '.($attempt->student?->lname ?? '')),
+                    $attempt->student?->student_id,
+                    $attempt->score,
+                    $attempt->total_score,
+                    $percentage,
+                    ($attempt->score ?? 0) >= ($exam->passing_score ?? PHP_INT_MAX) ? 'Passed' : 'Failed',
+                    $attempt->submitted_at,
+                ]);
+            }
+            fclose($stream);
+        }, $filename.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function exportClass(SchoolClass $class)
+    {
+        abort_unless((int) $class->created_by === (int) auth()->id(), 403);
+
+        $class->load(['students', 'exams.subject']);
+        $examIds = $class->exams->pluck('id');
+        $attempts = ExamAttempt::with(['student', 'exam.subject'])
+            ->whereIn('exam_id', $examIds)
+            ->where('status', 'completed')
+            ->latest('submitted_at')
+            ->get();
+
+        app(ActivityLogger::class)->log('report.class_exported', 'Teacher exported a class report.', $class);
+
+        $format = request()->string('format')->toString() === 'pdf' ? 'pdf' : 'csv';
+        $filename = 'class-report-'.$class->class_code.'-'.now()->format('Ymd-His');
+
+        if ($format === 'pdf') {
+            $html = view('reports.class', compact('class', 'attempts'))->render();
+            $options = new Options;
+            $options->set('isRemoteEnabled', false);
+            $dompdf = new Dompdf($options);
+            $dompdf->loadHtml($html);
+            $dompdf->setPaper('A4', 'landscape');
+            $dompdf->render();
+
+            return response($dompdf->output(), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="'.$filename.'.pdf"',
+            ]);
+        }
+
+        return response()->streamDownload(function () use ($attempts): void {
+            $stream = fopen('php://output', 'w');
+            fputcsv($stream, ['Student', 'Account ID', 'Exam', 'Score', 'Total', 'Percentage', 'Status', 'Submitted At']);
+            foreach ($attempts as $attempt) {
+                $percentage = ($attempt->total_score ?? 0) > 0
+                    ? round((($attempt->score ?? 0) / $attempt->total_score) * 100, 2)
+                    : 0;
+                fputcsv($stream, [
+                    trim(($attempt->student?->fname ?? '').' '.($attempt->student?->lname ?? '')),
+                    $attempt->student?->student_id,
+                    $attempt->exam?->title,
+                    $attempt->score,
+                    $attempt->total_score,
+                    $percentage,
+                    ($attempt->score ?? 0) >= ($attempt->exam?->passing_score ?? PHP_INT_MAX) ? 'Passed' : 'Failed',
+                    $attempt->submitted_at,
+                ]);
+            }
+            fclose($stream);
+        }, $filename.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function exportPredictions()

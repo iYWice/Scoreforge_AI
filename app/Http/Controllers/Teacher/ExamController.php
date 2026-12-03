@@ -235,7 +235,9 @@ class ExamController extends Controller
             ['status' => $status]
         );
 
-        return back()->with('success', 'Exam status updated successfully.');
+        return back()->with('success', $status === 'published'
+            ? 'Exam published successfully. Students and offering lists are now refreshed.'
+            : 'Exam status updated successfully. The publication state is now refreshed.');
     }
 
     private function assignedOfferings()

@@ -12,6 +12,7 @@ class StudentAnalytics extends Model
     protected $fillable = [
         'student_id',
         'average_score',
+        'total_attempts',
         'improvement_rate',
         'rank_position',
         'last_updated',

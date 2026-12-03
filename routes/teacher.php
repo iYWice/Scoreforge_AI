@@ -161,6 +161,16 @@ Route::middleware(['auth', 'role:teacher'])->group(function () {
     )->name('teacher.analytics.export');
 
     Route::get(
+        '/teacher/analytics/exams/{exam}/export',
+        [AnalyticsController::class, 'exportExam']
+    )->name('teacher.analytics.exam.export');
+
+    Route::get(
+        '/teacher/classes/{class}/export',
+        [AnalyticsController::class, 'exportClass']
+    )->name('teacher.classes.export');
+
+    Route::get(
         '/teacher/analytics/predictions/export',
         [AnalyticsController::class, 'exportPredictions']
     )->name('teacher.analytics.predictions.export');

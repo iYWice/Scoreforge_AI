@@ -478,18 +478,11 @@ AI-Q Insight
                     class="mt-2 text-xs font-semibold
                            text-slate-600">
 
-                    {{ $analytics['total_attempts'] }}
-                    completed responses
-
-                    ·
-
-                    {{ count($analytics['question_analysis']) }}
-                    analyzed questions
-
-                    ·
-
-                    {{ count($analytics['topic_analysis']) }}
-                    analyzed topics
+                    {{ $analytics['total_attempts'] }} completed responses
+                    · Average {{ number_format($analytics['average_score'], 1) }}%
+                    · Highest {{ number_format($analytics['highest_score'], 1) }}%
+                    · Lowest {{ number_format($analytics['lowest_score'], 1) }}%
+                    · Pass rate {{ number_format($analytics['pass_rate'], 1) }}%
 
                 </p>
 
@@ -522,6 +515,12 @@ AI-Q Insight
 
                     Generated
                     {{ $aiInsight->generated_at->format('M d, Y · g:i A') }}
+                    @if($aiInsight->results_updated_at)
+                        · Results through {{ $aiInsight->results_updated_at->format('M d, Y · g:i A') }}
+                    @endif
+                    @if($aiInsight->analytics_hash)
+                        · Snapshot {{ substr($aiInsight->analytics_hash, 0, 12) }}
+                    @endif
 
                 </span>
 

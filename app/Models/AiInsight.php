@@ -16,6 +16,9 @@ class AiInsight extends Model
         'performance_summary',
         'key_findings',
         'recommended_actions',
+        'analytics_snapshot',
+        'analytics_hash',
+        'results_updated_at',
         'model',
         'generated_at',
     ];
@@ -23,6 +26,8 @@ class AiInsight extends Model
     protected $casts = [
         'key_findings' => 'array',
         'recommended_actions' => 'array',
+        'analytics_snapshot' => 'array',
+        'results_updated_at' => 'datetime',
         'generated_at' => 'datetime',
     ];
 

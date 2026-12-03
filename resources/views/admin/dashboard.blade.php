@@ -12,7 +12,10 @@
             <h1 class="text-2xl font-bold text-slate-900">System Overview</h1>
             <p class="mt-1 text-sm text-slate-500">Monitor and manage the AI-Q examination platform.</p>
         </div>
-        <a href="{{ route('admin.dashboard.export') }}" class="rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">Export system report</a>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('admin.dashboard.export', ['format' => 'csv']) }}" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700">CSV report</a>
+            <a href="{{ route('admin.dashboard.export', ['format' => 'pdf']) }}" target="_blank" class="rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">PDF report</a>
+        </div>
     </div>
 
     <div class="grid grid-cols-2 gap-4 lg:grid-cols-3">

@@ -70,6 +70,17 @@
        class="text-sm font-semibold text-indigo-700 underline">
         View sections
     </a>
+
+    <a href="{{ route('admin.department-directory.export', [$department->id, 'format' => 'csv']) }}"
+       class="text-sm font-semibold text-slate-700 underline">
+        CSV report
+    </a>
+
+    <a href="{{ route('admin.department-directory.export', [$department->id, 'format' => 'pdf']) }}"
+       target="_blank"
+       class="text-sm font-semibold text-rose-700 underline">
+        PDF report
+    </a>
 </div>
                     <details class="mt-3" @if($editingThisRow) open @endif>
                         <summary class="w-fit cursor-pointer text-sm font-semibold

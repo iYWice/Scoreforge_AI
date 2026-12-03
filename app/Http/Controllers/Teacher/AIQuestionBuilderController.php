@@ -70,7 +70,7 @@ class AIQuestionBuilderController extends Controller
 
         try {
             $fullPath = Storage::disk('local')->path($storedPath);
-            $parser = new Parser();
+            $parser = new Parser;
             $pdf = $parser->parseFile($fullPath);
             $sourceText = trim($pdf->getText());
 
@@ -138,7 +138,7 @@ class AIQuestionBuilderController extends Controller
 
         abort_if(
             $session->exam_id !== $exam->id &&
-                !($session->purpose === 'question_bank' && $session->status === 'saved'),
+                ! ($session->purpose === 'question_bank' && $session->status === 'saved'),
             404
         );
 
@@ -160,7 +160,7 @@ class AIQuestionBuilderController extends Controller
 
         abort_if(
             $session->exam_id !== $exam->id &&
-                !($session->purpose === 'question_bank' && $session->status === 'saved'),
+                ! ($session->purpose === 'question_bank' && $session->status === 'saved'),
             404
         );
 
@@ -280,10 +280,10 @@ class AIQuestionBuilderController extends Controller
             ['question_count' => $selectedQuestions->count()]
         );
 
-        $message = $selectedQuestions->count() . ' questions added to the examination.';
+        $message = $selectedQuestions->count().' questions added to the examination.';
 
         if ($published) {
-            $message .= ' The exam is now published.';
+            $message .= ' The exam is now published and student offering lists are refreshed.';
         }
 
         return redirect()
@@ -324,7 +324,7 @@ class AIQuestionBuilderController extends Controller
 
         if (
             $question['question_type'] === 'multiple_choice' &&
-            !in_array($validated['correct_answer'], $validated['options'], true)
+            ! in_array($validated['correct_answer'], $validated['options'], true)
         ) {
             return back()
                 ->withErrors([

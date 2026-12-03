@@ -19,6 +19,7 @@ class StudentAnalyticsService
                 ['student_id' => $studentId],
                 [
                     'average_score' => 0,
+                    'total_attempts' => 0,
                     'improvement_rate' => 0,
                     'last_updated' => now(),
                 ]
@@ -26,7 +27,7 @@ class StudentAnalyticsService
         }
 
         $percentages = $attempts->map(function ($attempt) {
-            if (!$attempt->total_score || $attempt->total_score <= 0) {
+            if (! $attempt->total_score || $attempt->total_score <= 0) {
                 return 0;
             }
 
@@ -48,6 +49,7 @@ class StudentAnalyticsService
             ['student_id' => $studentId],
             [
                 'average_score' => round($averageScore, 2),
+                'total_attempts' => $attempts->count(),
                 'improvement_rate' => round($improvementRate, 2),
                 'last_updated' => now(),
             ]
@@ -57,6 +59,7 @@ class StudentAnalyticsService
 
         return $analytics;
     }
+
     public function updateRankings(): void
     {
         $analytics = StudentAnalytics::orderByDesc('average_score')->get();

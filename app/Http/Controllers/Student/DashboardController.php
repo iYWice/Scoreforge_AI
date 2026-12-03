@@ -57,6 +57,13 @@ class DashboardController extends Controller
             auth()->id()
         )->first();
 
+        $leaderboard = StudentAnalytics::with('student')
+            ->whereHas('student', fn ($query) => $query->where('role', 'student'))
+            ->orderByDesc('average_score')
+            ->orderBy('rank_position')
+            ->limit(10)
+            ->get();
+
         return view(
             'student.dashboard',
             compact(
@@ -65,7 +72,8 @@ class DashboardController extends Controller
                 'latestRecommendation',
                 'performance',
                 'prediction',
-                'readiness'
+                'readiness',
+                'leaderboard'
             )
         );
     }

@@ -99,6 +99,12 @@ Route::middleware(['auth', 'role:admin'])
             DepartmentDirectoryController::class,
             'update',
         ])->whereNumber('departmentId')->name('department-directory.update');
+
+        Route::get('/department-directory/{departmentId}/export', [
+            DepartmentDirectoryController::class,
+            'export',
+        ])->whereNumber('departmentId')->name('department-directory.export');
+
         Route::get('/department-directory/{departmentId}/teachers', [
             DepartmentDirectoryController::class,
             'teachers',

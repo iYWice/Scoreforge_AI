@@ -3,11 +3,12 @@
 namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Exam;
 use App\Models\Question;
-use App\Models\QuestionOption;
 use App\Models\QuestionGenerationSession;
+use App\Models\QuestionOption;
+use App\Services\ActivityLogger;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -25,6 +26,7 @@ class QuestionController extends Controller
             compact('question')
         );
     }
+
     private function authorizeExam(Exam $exam): void
     {
         if ($exam->created_by !== auth()->id()) {
@@ -74,18 +76,17 @@ class QuestionController extends Controller
 
             foreach ($question->options as $index => $option) {
 
-                if (!isset($texts[$index])) {
+                if (! isset($texts[$index])) {
                     continue;
                 }
 
                 $option->update([
                     'option_text' => $texts[$index],
-                    'is_correct' =>
-                    $request->correct_answer === $texts[$index],
+                    'is_correct' => $request->correct_answer === $texts[$index],
                 ]);
             }
         }
-        app(\App\Services\ActivityLogger::class)->log(
+        app(ActivityLogger::class)->log(
             'question.updated',
             'Teacher edited an examination question.',
             $question
@@ -102,7 +103,7 @@ class QuestionController extends Controller
         $question->load('exam');
 
         $this->authorizeExam($question->exam);
-        app(\App\Services\ActivityLogger::class)->log(
+        app(ActivityLogger::class)->log(
             'question.deleted',
             'Teacher deleted an examination question.',
             $question
@@ -208,53 +209,53 @@ class QuestionController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    $published = DB::transaction(function () use ($exam, $validated, $correctAnswer) {
-    $lockedExam = Exam::query()
-        ->lockForUpdate()
-        ->findOrFail($exam->id);
+        $published = DB::transaction(function () use ($exam, $validated, $correctAnswer) {
+            $lockedExam = Exam::query()
+                ->lockForUpdate()
+                ->findOrFail($exam->id);
 
-    if ($lockedExam->questions()->count() >= (int) $lockedExam->total_items) {
-        throw ValidationException::withMessages([
-            'question_text' => 'This exam already has its required number of questions.',
-        ]);
-    }
+            if ($lockedExam->questions()->count() >= (int) $lockedExam->total_items) {
+                throw ValidationException::withMessages([
+                    'question_text' => 'This exam already has its required number of questions.',
+                ]);
+            }
 
-    $question = Question::create([
-        'exam_id' => $lockedExam->id,
-        'question_type' => $validated['question_type'],
-        'question_text' => $validated['question_text'],
-        'topic' => $validated['topic'] ?? null,
-        'correct_answer' => $correctAnswer,
-        'points' => $validated['points'],
-    ]);
-
-    if ($validated['question_type'] === 'mcq') {
-        foreach ($validated['options'] as $index => $option) {
-            QuestionOption::create([
-                'question_id' => $question->id,
-                'option_text' => $option,
-                'is_correct' => (int) $index === (int) $validated['correct_option'],
+            $question = Question::create([
+                'exam_id' => $lockedExam->id,
+                'question_type' => $validated['question_type'],
+                'question_text' => $validated['question_text'],
+                'topic' => $validated['topic'] ?? null,
+                'correct_answer' => $correctAnswer,
+                'points' => $validated['points'],
             ]);
-        }
-    }
 
-    app(\App\Services\ActivityLogger::class)->log(
-        'question.created',
-        'Teacher added a question to an examination.',
-        $question,
-        [
-            'exam_id' => $lockedExam->id,
-            'question_type' => $question->question_type,
-        ]
-    );
+            if ($validated['question_type'] === 'mcq') {
+                foreach ($validated['options'] as $index => $option) {
+                    QuestionOption::create([
+                        'question_id' => $question->id,
+                        'option_text' => $option,
+                        'is_correct' => (int) $index === (int) $validated['correct_option'],
+                    ]);
+                }
+            }
 
-    return $lockedExam->publishWhenComplete();
-});
+            app(ActivityLogger::class)->log(
+                'question.created',
+                'Teacher added a question to an examination.',
+                $question,
+                [
+                    'exam_id' => $lockedExam->id,
+                    'question_type' => $question->question_type,
+                ]
+            );
 
-return redirect()
-    ->route('teacher.exams.questions', $exam->id)
-    ->with('success', $published
-        ? 'Final question saved. The exam is now published.'
-        : 'Question added successfully.');
+            return $lockedExam->publishWhenComplete();
+        });
+
+        return redirect()
+            ->route('teacher.exams.questions', $exam->id)
+            ->with('success', $published
+                ? 'Final question saved. The exam is now published and student offering lists are refreshed.'
+                : 'Question added successfully.');
     }
 }
