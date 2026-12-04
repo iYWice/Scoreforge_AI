@@ -771,6 +771,11 @@
                         'active' => 'admin.dashboard',
                         ],
                         [
+                        'label' => 'Analytics',
+                        'route' => 'admin.analytics.index',
+                        'active' => 'admin.analytics.*',
+                        ],
+                        [
                         'label' => 'Users',
                         'route' => 'admin.users.index',
                         'active' => 'admin.users.*',
@@ -1103,6 +1108,7 @@
                         @elseif(auth()->user()->role === 'admin')
                             @foreach([
                                 ['Overview', route('admin.dashboard'), request()->routeIs('admin.dashboard')],
+                                ['Analytics', route('admin.analytics.index'), request()->routeIs('admin.analytics.*')],
                                 ['Users', route('admin.users.index'), request()->routeIs('admin.users.*')],
                                 ['Departments', route('admin.department-directory.index'), request()->routeIs('admin.department-directory.*')],
                                 ['Classes', route('admin.classes.index'), request()->routeIs('admin.classes.*')],

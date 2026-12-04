@@ -21,6 +21,9 @@ Route::middleware(['auth', 'role:admin'])
             'index',
         ])->name('dashboard');
 
+        Route::get('/analytics', [DashboardController::class, 'analytics'])
+            ->name('analytics.index');
+
         Route::get('/dashboard/export', [DashboardController::class, 'export'])
             ->name('dashboard.export');
 

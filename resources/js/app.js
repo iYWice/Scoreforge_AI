@@ -293,6 +293,91 @@ function initializeAnalyticsCharts() {
     }
 }
 
+function initializeAdminAnalyticsCharts() {
+    const dataElement = document.getElementById('adminAnalyticsChartData');
+    const data = window.adminAnalyticsCharts || (dataElement ? JSON.parse(dataElement.dataset.charts || '{}') : null);
+    if (!data) return;
+
+    if (!window.Chart) {
+        window.requestAnimationFrame(initializeAdminAnalyticsCharts);
+        return;
+    }
+
+    if (window.__adminAnalyticsChartsInitialized) return;
+    window.__adminAnalyticsChartsInitialized = true;
+
+    const palette = ['#4f46e5', '#7c3aed', '#0ea5e9', '#10b981', '#f59e0b', '#f43f5e', '#14b8a6', '#8b5cf6', '#f97316', '#06b6d4', '#84cc16', '#ec4899'];
+    const chartDefinitions = [
+        {
+            id: 'adminDepartmentPerformanceChart',
+            labels: data.departments.labels,
+            datasets: [{ label: 'Average score', data: data.departments.averages, backgroundColor: '#4f46e5', borderRadius: 8 }],
+            options: { scales: { y: { beginAtZero: true, max: 100, ticks: { callback: value => value + '%' } } } },
+        },
+        {
+            id: 'adminDepartmentParticipationChart',
+            labels: data.departments.labels,
+            datasets: [
+                { label: 'Students', data: data.departments.students, backgroundColor: '#7c3aed', borderRadius: 8 },
+                { label: 'Completed attempts', data: data.departments.attempts, backgroundColor: '#0ea5e9', borderRadius: 8 },
+            ],
+            options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+        },
+        {
+            id: 'adminClassPerformanceChart',
+            labels: data.classes.labels,
+            datasets: [{ label: 'Average score', data: data.classes.averages, backgroundColor: '#10b981', borderRadius: 8 }],
+            options: { indexAxis: 'y', scales: { x: { beginAtZero: true, max: 100, ticks: { callback: value => value + '%' } } } },
+        },
+        {
+            id: 'adminSubjectPerformanceChart',
+            labels: data.subjects.labels,
+            datasets: [{ label: 'Average score', data: data.subjects.averages, backgroundColor: '#f59e0b', borderRadius: 8 }],
+            options: { scales: { y: { beginAtZero: true, max: 100, ticks: { callback: value => value + '%' } } } },
+        },
+        {
+            id: 'adminScoreDistributionChart',
+            type: 'doughnut',
+            labels: data.distribution.labels,
+            datasets: [{ label: 'Completed attempts', data: data.distribution.values, backgroundColor: palette, borderWidth: 0 }],
+            options: { cutout: '62%' },
+        },
+        {
+            id: 'adminMonthlyTrendChart',
+            type: 'line',
+            labels: data.trend.labels,
+            datasets: [{ label: 'Average score', data: data.trend.averages, borderColor: '#4f46e5', backgroundColor: '#4f46e522', fill: true, tension: 0.35, pointRadius: 3 }],
+            options: { scales: { y: { beginAtZero: true, max: 100, ticks: { callback: value => value + '%' } } } },
+        },
+    ];
+
+    chartDefinitions.forEach(({ id, type = 'bar', labels, datasets, options = {} }) => {
+        const canvas = document.getElementById(id);
+        if (!canvas) return;
+
+        const hasValues = datasets.some(dataset => dataset.data.some(value => Number(value) > 0));
+        if (!labels.length || !hasValues) {
+            canvas.classList.add('hidden');
+            const emptyMessage = document.getElementById(id + 'Empty');
+            emptyMessage?.classList.remove('hidden');
+            emptyMessage?.classList.add('flex');
+            return;
+        }
+
+        new window.Chart(canvas, {
+            type,
+            data: { labels, datasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                scales: ['doughnut', 'pie'].includes(type) ? {} : options.scales,
+                ...options,
+            },
+        });
+    });
+}
+
 function preventDuplicateSubmit() {
     document.querySelectorAll('form').forEach((form) => {
         if (form.dataset.aiqSubmitGuard === 'true') return;
@@ -310,6 +395,7 @@ window.addEventListener('DOMContentLoaded', () => {
     preventDuplicateSubmit();
     setTimeout(enhanceSystemTables, 0);
     setTimeout(initializeAnalyticsCharts, 0);
+    setTimeout(initializeAdminAnalyticsCharts, 0);
 });
 
 window.addEventListener('load', () => {
