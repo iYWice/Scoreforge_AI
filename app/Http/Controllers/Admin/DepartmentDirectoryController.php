@@ -9,6 +9,7 @@ use Dompdf\Options;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -320,8 +321,13 @@ class DepartmentDirectoryController extends Controller
 
         if ($format === 'pdf') {
             $html = view('reports.department', compact('department', 'teachers', 'sections'))->render();
+            $pdfCacheDirectory = storage_path('framework/cache/dompdf');
+            File::ensureDirectoryExists($pdfCacheDirectory);
+
             $options = new Options;
             $options->set('isRemoteEnabled', false);
+            $options->setTempDir($pdfCacheDirectory);
+            $options->setFontCache($pdfCacheDirectory);
             $dompdf = new Dompdf($options);
             $dompdf->loadHtml($html);
             $dompdf->setPaper('A4', 'portrait');
