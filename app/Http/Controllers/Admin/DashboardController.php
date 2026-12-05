@@ -97,7 +97,7 @@ class DashboardController extends Controller
         ];
 
         if ($format === 'pdf') {
-            $html = view('reports.system', compact('stats'))->render();
+            $html = view('reports.system', compact('stats', 'filters', 'analytics'))->render();
             $options = new Options;
             $options->set('isRemoteEnabled', false);
             $dompdf = new Dompdf($options);

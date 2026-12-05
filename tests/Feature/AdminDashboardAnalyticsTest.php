@@ -161,6 +161,21 @@ it('validates analytics filters and exports only matching student scores', funct
         ->toContain('Included Student')
         ->toContain('80')
         ->not->toContain('Excluded Student');
+
+    $pdfResponse = $this->actingAs($admin)
+        ->get(route('admin.dashboard.export', [
+            'format' => 'pdf',
+            'department_id' => $departmentId,
+            'class_id' => $class->id,
+            'subject_id' => $subject->id,
+            'date_from' => '2026-04-04',
+            'date_to' => '2026-04-04',
+        ]))
+        ->assertSuccessful()
+        ->assertHeader('content-type', 'application/pdf');
+
+    expect($pdfResponse->getContent())
+        ->toStartWith('%PDF-');
 });
 
 it('keeps analytics separate from the admin overview and shows empty chart states', function () {
