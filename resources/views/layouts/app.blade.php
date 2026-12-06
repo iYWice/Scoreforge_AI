@@ -1294,6 +1294,8 @@
 
         </main>
 
+        @include('layouts.role-help')
+
     </div>
 
     @else

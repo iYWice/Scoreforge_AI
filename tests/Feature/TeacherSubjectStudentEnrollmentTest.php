@@ -46,12 +46,10 @@ test('teacher subjects page includes a clickable step-by-step guide', function (
     $this->actingAs($teacher)
         ->get(route('teacher.subjects.index'))
         ->assertSuccessful()
-        ->assertSee('Teacher Guide')
-        ->assertSee('Teacher subject guide')
-        ->assertSee('Wait for your admin assignment')
-        ->assertSee('Select the students')
-        ->assertSee('Save the roster')
-        ->assertSee('x-show="guideOpen"', false);
+        ->assertSee('aria-label="Open help and instructions"', false)
+        ->assertSee('Teacher quick guide')
+        ->assertSee('Manage the subject roster')
+        ->assertSee('x-show="helpOpen"', false);
 });
 
 test('teacher cannot create a subject offering', function () {
