@@ -40,15 +40,19 @@
             <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
                 <div class="grid gap-5 md:grid-cols-2">
                     <div>
-                        <label for="subject_name" class="text-sm font-semibold text-slate-700">Subject name</label>
-                        <input
-                            id="subject_name"
-                            name="subject_name"
-                            type="text"
-                            value="{{ old('subject_name') }}"
-                            placeholder="e.g. Database Management"
+                        <label for="subject_id" class="text-sm font-semibold text-slate-700">Subject</label>
+                        <select
+                            id="subject_id"
+                            name="subject_id"
                             required
                             class="mt-2 w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 aiq-field">
+                            <option value="">Select an assigned subject</option>
+                            @foreach ($assignedSubjects as $subject)
+                                <option value="{{ $subject->id }}" @selected((string) old('subject_id') === (string) $subject->id)>
+                                    {{ $subject->name }}
+                                </option>
+                            @endforeach
+                        </select>
                     </div>
 
                     <div>
@@ -222,14 +226,19 @@
                     @method('PATCH')
 
                     <div>
-                        <label for="subject-name-{{ $offering->id }}" class="text-sm font-semibold text-slate-700">Subject name</label>
-                        <input
-                            id="subject-name-{{ $offering->id }}"
-                            name="subject_name"
-                            type="text"
-                            value="{{ old('subject_name', $offering->subject->name) }}"
+                        <label for="subject-id-{{ $offering->id }}" class="text-sm font-semibold text-slate-700">Subject</label>
+                        <select
+                            id="subject-id-{{ $offering->id }}"
+                            name="subject_id"
                             required
                             class="mt-2 w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 aiq-field">
+                            @foreach ($assignedSubjects as $subject)
+                                <option value="{{ $subject->id }}"
+                                    @selected(old('subject_id', $offering->subject_id) == $subject->id)>
+                                    {{ $subject->name }}
+                                </option>
+                            @endforeach
+                        </select>
                     </div>
 
                     <div>

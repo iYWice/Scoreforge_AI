@@ -18,7 +18,9 @@ class ClassSubjectController extends Controller
         $classes = SchoolClass::where('created_by', auth()->id())
             ->latest()
             ->get();
-        $subjects = Subject::latest()->get();
+        $subjects = auth()->user()->teachingSubjects()
+            ->orderBy('subjects.name')
+            ->get();
 
         return view('teacher.class-subjects.index', compact(
             'classes',
@@ -46,23 +48,10 @@ class ClassSubjectController extends Controller
             ->with('success', 'Class created successfully.');
     }
 
-    // CREATE SUBJECT
+    // SUBJECT CREATION IS ADMIN-ONLY
     public function storeSubject(Request $request)
     {
-        $validated = $request->validateWithBag(
-            'subjectCreation',
-            [
-                'name' => 'required|string|max:255',
-            ]
-        );
-
-        Subject::create([
-            'name' => $validated['name'],
-        ]);
-
-        return redirect()
-            ->route('teacher.class-subjects.index')
-            ->with('success', 'Subject created successfully.');
+        abort(403, 'Only administrators can create subjects.');
     }
 
     // DELETE CLASS
@@ -86,25 +75,10 @@ class ClassSubjectController extends Controller
         );
     }
 
-    // DELETE SUBJECT
+    // SUBJECT DELETION IS ADMIN-ONLY
     public function destroySubject($id)
     {
-        $subject = Subject::findOrFail($id);
-
-        if ($subject->exams()->exists()) {
-
-            return back()->with(
-                'error',
-                'This subject cannot be deleted because it is currently used by one or more exams.'
-            );
-        }
-
-        $subject->delete();
-
-        return back()->with(
-            'success',
-            'Subject deleted successfully.'
-        );
+        abort(403, 'Only administrators can delete subjects.');
     }
 
     // ADD A SUBJECT OFFERING TO A CLASS
@@ -113,7 +87,11 @@ class ClassSubjectController extends Controller
         abort_unless((int) $class->created_by === (int) auth()->id(), 403);
 
         $validated = $request->validate([
-            'subject_name' => ['required', 'string', 'max:255'],
+            'subject_id' => [
+                'required',
+                Rule::exists('subjects', 'id')
+                    ->whereIn('id', auth()->user()->teachingSubjects()->pluck('subjects.id')->all()),
+            ],
             'edp_code' => ['required', 'digits:6', 'unique:class_subjects,edp_code'],
             'schedule_days' => ['required', 'array', 'min:1'],
             'schedule_days.*' => ['required', 'string', 'in:Mon,Tue,Wed,Thu,Fri,Sat,Sun'],
@@ -122,9 +100,10 @@ class ClassSubjectController extends Controller
             'room' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $subject = Subject::firstOrCreate([
-            'name' => trim($validated['subject_name']),
-        ]);
+        $subject = Subject::query()
+            ->whereKey($validated['subject_id'])
+            ->whereHas('teachers', fn ($query) => $query->whereKey(auth()->id()))
+            ->firstOrFail();
 
         $schedule = implode(', ', $validated['schedule_days'])
             .' | '.$validated['start_time'].'-'.$validated['end_time'];
@@ -206,10 +185,15 @@ class ClassSubjectController extends Controller
             ->orderBy('fname')
             ->get(['id', 'fname', 'lname', 'email']);
 
+        $assignedSubjects = auth()->user()->teachingSubjects()
+            ->orderBy('subjects.name')
+            ->get(['subjects.id', 'subjects.name']);
+
         return view('teacher.subjects.index', compact(
             'offerings',
             'classes',
-            'students'
+            'students',
+            'assignedSubjects'
         ));
     }
 
@@ -220,7 +204,11 @@ class ClassSubjectController extends Controller
         ]);
 
         $validated = $request->validate([
-            'subject_name' => ['required', 'string', 'max:255'],
+            'subject_id' => [
+                'required',
+                Rule::exists('subjects', 'id')
+                    ->whereIn('id', auth()->user()->teachingSubjects()->pluck('subjects.id')->all()),
+            ],
             'edp_code' => ['required', 'digits:6', 'unique:class_subjects,edp_code'],
             'class_id' => [
                 'required',
@@ -266,13 +254,9 @@ class ClassSubjectController extends Controller
         }
 
         DB::transaction(function () use ($validated, $class, $studentIds, $schedule) {
-            $subject = Subject::firstOrCreate([
-                'name' => trim($validated['subject_name']),
-            ]);
-
             $offering = ClassSubject::create([
                 'class_id' => $class->id,
-                'subject_id' => $subject->id,
+                'subject_id' => $validated['subject_id'],
                 'teacher_id' => auth()->id(),
                 'edp_code' => $validated['edp_code'],
                 'schedule' => $schedule,
@@ -356,7 +340,11 @@ class ClassSubjectController extends Controller
         ]);
 
         $validated = $request->validate([
-            'subject_name' => ['required', 'string', 'max:255'],
+            'subject_id' => [
+                'required',
+                Rule::exists('subjects', 'id')
+                    ->whereIn('id', auth()->user()->teachingSubjects()->pluck('subjects.id')->all()),
+            ],
             'edp_code' => [
                 'required',
                 'digits:6',
@@ -382,13 +370,9 @@ class ClassSubjectController extends Controller
         }
 
         DB::transaction(function () use ($validated, $classSubject, $schedule) {
-            $subject = Subject::firstOrCreate([
-                'name' => trim($validated['subject_name']),
-            ]);
-
             $classSubject->update([
                 'class_id' => $validated['class_id'],
-                'subject_id' => $subject->id,
+                'subject_id' => $validated['subject_id'],
                 'edp_code' => $validated['edp_code'],
                 'schedule' => $schedule,
             ]);

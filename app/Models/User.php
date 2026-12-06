@@ -85,4 +85,10 @@ class User extends Authenticatable
         )->withPivot('joined_at')
             ->withTimestamps();
     }
+
+    public function teachingSubjects()
+    {
+        return $this->belongsToMany(Subject::class, 'subject_teacher', 'teacher_id', 'subject_id')
+            ->withTimestamps();
+    }
 }

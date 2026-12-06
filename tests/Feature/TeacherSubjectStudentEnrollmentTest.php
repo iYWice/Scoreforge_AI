@@ -21,8 +21,11 @@ function enrollStudent(SchoolClass $class, User $student): void
 
 function validSubjectOfferingPayload(SchoolClass $class, array $studentIds): array
 {
+    $subject = Subject::create(['name' => 'Mathematics']);
+    $subject->teachers()->attach($class->created_by);
+
     return [
-        'subject_name' => 'Mathematics',
+        'subject_id' => $subject->id,
         'edp_code' => '123456',
         'class_id' => $class->id,
         'schedule_days' => ['Mon'],
@@ -46,6 +49,8 @@ test('subject student choices include class membership for filtering', function 
 
 test('teacher can enroll only students from the selected class in a subject', function () {
     $teacher = User::factory()->create(['role' => 'teacher']);
+    $subject = Subject::create(['name' => 'Mathematics']);
+    $subject->teachers()->attach($teacher->id);
     $selectedClass = createTeacherClass($teacher, 'Class A');
     $otherClass = createTeacherClass($teacher, 'Class B');
     $selectedStudent = User::factory()->create(['role' => 'student']);
@@ -69,6 +74,7 @@ test('teacher can update a subject roster only with students from its selected c
     $otherStudent = User::factory()->create(['role' => 'student']);
     enrollStudent($otherClass, $otherStudent);
     $subject = Subject::create(['name' => 'Mathematics']);
+    $subject->teachers()->attach($teacher->id);
     $offering = ClassSubject::create([
         'class_id' => $selectedClass->id,
         'subject_id' => $subject->id,
@@ -96,6 +102,7 @@ test('teacher can edit their subject offering', function () {
     $teacher = User::factory()->create(['role' => 'teacher']);
     $class = createTeacherClass($teacher, 'Class A');
     $subject = Subject::create(['name' => 'Mathematics']);
+    $subject->teachers()->attach($teacher->id);
     $offering = ClassSubject::create([
         'class_id' => $class->id,
         'subject_id' => $subject->id,
@@ -107,7 +114,7 @@ test('teacher can edit their subject offering', function () {
     $response = $this->actingAs($teacher)->patch(
         route('teacher.subjects.update', $offering),
         [
-            'subject_name' => 'Advanced Mathematics',
+            'subject_id' => $subject->id,
             'edp_code' => '123456',
             'class_id' => $class->id,
             'schedule_days' => ['Mon', 'Wed'],
@@ -125,7 +132,7 @@ test('teacher can edit their subject offering', function () {
 
     expect($offering->edp_code)->toBe('123456')
         ->and($offering->schedule)->toBe('Mon, Wed | 10:00-11:30 | Room 205')
-        ->and($offering->subject->name)->toBe('Advanced Mathematics');
+        ->and($offering->subject->name)->toBe('Mathematics');
 });
 
 test('teacher can edit their class name', function () {

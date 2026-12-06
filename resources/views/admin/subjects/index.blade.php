@@ -10,8 +10,8 @@
             <h1 class="text-2xl font-bold text-slate-900">Subjects</h1>
             <p class="mt-1 text-sm text-slate-500">Manage subjects available to classes and examinations.</p>
         </div>
-        <!-- <button type="button" @click="createOpen = true"
-            class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">+ Add Subject</button> -->
+        <button type="button" @click="createOpen = true"
+            class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">+ Add Subject</button>
     </div>
 
     @if(session('success'))
@@ -49,6 +49,7 @@
             <thead class="bg-slate-50 text-slate-600">
                 <tr>
                     <th class="px-5 py-4">Subject</th>
+                    <th class="px-5 py-4">Assigned Teachers</th>
                     <th class="px-5 py-4">Classes</th>
                     <th class="px-5 py-4">Exams</th>
                     <th class="px-5 py-4">Created At</th>
@@ -59,12 +60,21 @@
                 @forelse($subjects as $subject)
                 <tr>
                     <td class="px-5 py-4 font-semibold text-slate-900">{{ $subject->name }}</td>
+                    <td class="px-5 py-4">
+                        @forelse($subject->teachers as $teacher)
+                            <span class="mr-1 inline-flex rounded-full bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-700">
+                                {{ trim($teacher->fname.' '.$teacher->lname) ?: $teacher->email }}
+                            </span>
+                        @empty
+                            <span class="text-slate-500">No teacher assigned</span>
+                        @endforelse
+                    </td>
                     <td class="px-5 py-4">{{ $subject->class_subjects_count }}</td>
                     <td class="px-5 py-4">{{ $subject->exams_count }}</td>
                     <td class="px-5 py-4">{{ $subject->created_at->format('Y-m-d H:i') }}</td>
                     <td class="px-5 py-4">
                         <div class="flex flex-wrap justify-end gap-2">
-                            <button type="button" @click="editSubject = {{ Illuminate\Support\Js::from(['id' => $subject->id, 'name' => $subject->name]) }}"
+                            <button type="button" @click="editSubject = {{ Illuminate\Support\Js::from(['id' => $subject->id, 'name' => $subject->name, 'teacher_ids' => $subject->teachers->pluck('id')->all()]) }}"
                                 class="font-medium text-indigo-600 hover:underline aiq-button aiq-button-secondary">Edit</button>
                             <form method="POST" action="{{ route('admin.subjects.destroy', $subject) }}" onsubmit="return confirm('Delete this subject?')">
                                 @csrf
@@ -75,7 +85,7 @@
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="5" class="px-5 py-10 text-center text-slate-500 aiq-panel">No subjects found.</td></tr>
+                <tr><td colspan="7" class="px-5 py-10 text-center text-slate-500 aiq-panel">No subjects found.</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -89,6 +99,19 @@
             <form method="POST" action="{{ route('admin.subjects.store') }}" class="space-y-4">
                 @csrf
                 <input name="name" required maxlength="255" placeholder="Subject name" class="w-full rounded-xl border-slate-300 aiq-field">
+                <div class="grid gap-4">
+                    <label class="block text-xs font-semibold text-slate-600">
+                        Teachers
+                        <div class="mt-1 grid grid-cols-2 gap-2">
+                            @foreach($teachers as $teacher)
+                                <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 p-2 text-sm font-medium">
+                                    <input type="checkbox" name="teacher_ids[]" value="{{ $teacher->id }}">
+                                    {{ trim($teacher->fname.' '.$teacher->lname) ?: $teacher->email }}
+                                </label>
+                            @endforeach
+                        </div>
+                    </label>
+                </div>
                 <button class="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white aiq-button aiq-button-primary">Create Subject</button>
             </form>
         </div>
@@ -102,6 +125,20 @@
                     @csrf
                     @method('PATCH')
                     <input name="name" x-model="editSubject.name" required maxlength="255" class="w-full rounded-xl border-slate-300 aiq-field">
+                    <div class="grid gap-4">
+                        <label class="block text-xs font-semibold text-slate-600">
+                            Teachers
+                            <div class="mt-1 grid grid-cols-2 gap-2">
+                                @foreach($teachers as $teacher)
+                                    <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 p-2 text-sm font-medium">
+                                        <input type="checkbox" name="teacher_ids[]" value="{{ $teacher->id }}"
+                                            :checked="editSubject.teacher_ids.includes({{ $teacher->id }})">
+                                        {{ trim($teacher->fname.' '.$teacher->lname) ?: $teacher->email }}
+                                    </label>
+                                @endforeach
+                            </div>
+                        </label>
+                    </div>
                     <button class="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white aiq-button aiq-button-primary">Save Changes</button>
                 </form>
             </template>

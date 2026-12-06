@@ -18,8 +18,15 @@ class Subject extends Model
     {
         return $this->hasMany(Exam::class, 'subject_id');
     }
+
     public function classSubjects()
-{
-    return $this->hasMany(ClassSubject::class);
-}
+    {
+        return $this->hasMany(ClassSubject::class);
+    }
+
+    public function teachers()
+    {
+        return $this->belongsToMany(User::class, 'subject_teacher', 'subject_id', 'teacher_id')
+            ->withTimestamps();
+    }
 }

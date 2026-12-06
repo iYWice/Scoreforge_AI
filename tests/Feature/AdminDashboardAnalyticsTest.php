@@ -231,3 +231,24 @@ it('loads the admin dashboard when the users table has no legacy name column', f
         ->assertSee('Legacy Schema Student')
         ->assertSee('70.0%');
 });
+
+it('rejects unsupported analytics export formats', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)
+        ->get(route('admin.dashboard.export', ['format' => 'xlsx']))
+        ->assertSessionHasErrors('format');
+});
+
+it('exports an unfiltered system analytics PDF for the admin report', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $response = $this->actingAs($admin)
+        ->get(route('admin.dashboard.export', ['format' => 'pdf']))
+        ->assertSuccessful()
+        ->assertHeader('content-type', 'application/pdf');
+
+    expect($response->getContent())
+        ->toStartWith('%PDF-')
+        ->toBeString();
+});

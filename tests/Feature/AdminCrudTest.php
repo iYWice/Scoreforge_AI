@@ -212,3 +212,20 @@ it('allows an admin to create teacher and student accounts', function () {
     expect(User::where('email', 'test-teacher@example.com')->firstOrFail()->teacher_id)->toBe('TCH-2001')
         ->and(User::where('email', 'test-student@example.com')->firstOrFail()->student_id)->toBe('STU-2001');
 });
+
+it('allows an admin to create a subject and assign teachers', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $teacher = User::factory()->create(['role' => 'teacher']);
+
+    $this->actingAs($admin)
+        ->post(route('admin.subjects.store'), [
+            'name' => 'Information Systems',
+            'teacher_ids' => [$teacher->id],
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('success', 'Subject created and assigned successfully.');
+
+    $subject = Subject::where('name', 'Information Systems')->firstOrFail();
+
+    expect($subject->teachers()->whereKey($teacher->id)->exists())->toBeTrue();
+});
