@@ -9,7 +9,7 @@
         <div>
             <h1 class="text-2xl font-extrabold tracking-tight text-slate-950">Subjects</h1>
             <p class="mt-1 text-sm text-slate-500">
-                Create subject offerings and manage student enrollment.
+                Review admin-assigned subjects and manage student enrollment.
             </p>
         </div>
         <span class="w-fit rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 aiq-badge">
@@ -28,7 +28,7 @@
         </div>
     @endif
 
-    <!-- <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm aiq-panel aiq-panel-interactive">
+    {{-- <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm aiq-panel aiq-panel-interactive">
         <div class="border-b border-slate-100 px-5 py-5 sm:px-6">
             <h2 class="text-lg font-bold text-slate-950">Create Subject</h2>
             <p class="mt-1 text-sm text-slate-500">Add the offering details and choose enrolled students.</p>
@@ -195,7 +195,7 @@
                 </button>
             </div>
         </form>
-    </section> -->
+    </section> --}}
 
     <section class="space-y-4">
         <div>
@@ -205,105 +205,8 @@
 
         @forelse ($offerings as $offering)
             <article
-                x-data="{ editing: false }"
                 class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm aiq-panel aiq-panel-interactive">
-                <div class="flex items-center justify-end px-5 pt-4">
-                    <button
-                        type="button"
-                        @click="editing = !editing"
-                        class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 aiq-button aiq-button-secondary">
-                        <span x-text="editing ? 'Cancel editing' : 'Edit subject'"></span>
-                    </button>
-                </div>
-
-                <form
-                    x-show="editing"
-                    x-cloak
-                    method="POST"
-                    action="{{ route('teacher.subjects.update', $offering) }}"
-                    class="grid gap-4 border-b border-slate-100 p-5 md:grid-cols-2">
-                    @csrf
-                    @method('PATCH')
-
-                    <div>
-                        <label for="subject-id-{{ $offering->id }}" class="text-sm font-semibold text-slate-700">Subject</label>
-                        <select
-                            id="subject-id-{{ $offering->id }}"
-                            name="subject_id"
-                            required
-                            class="mt-2 w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 aiq-field">
-                            @foreach ($assignedSubjects as $subject)
-                                <option value="{{ $subject->id }}"
-                                    @selected(old('subject_id', $offering->subject_id) == $subject->id)>
-                                    {{ $subject->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="edp-code-{{ $offering->id }}" class="text-sm font-semibold text-slate-700">EDP code</label>
-                        <input
-                            id="edp-code-{{ $offering->id }}"
-                            name="edp_code"
-                            type="text"
-                            inputmode="numeric"
-                            maxlength="6"
-                            value="{{ old('edp_code', $offering->edp_code) }}"
-                            required
-                            class="mt-2 w-full rounded-xl border-slate-300 font-mono text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 aiq-field">
-                    </div>
-
-                    <div>
-                        <label for="edit-class-{{ $offering->id }}" class="text-sm font-semibold text-slate-700">Class</label>
-                        <select
-                            id="edit-class-{{ $offering->id }}"
-                            name="class_id"
-                            required
-                            class="mt-2 w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 aiq-field">
-                            @foreach ($classes as $class)
-                                <option value="{{ $class->id }}" @selected(old('class_id', $offering->class_id) == $class->id)>
-                                    {{ $class->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <fieldset>
-                        <legend class="text-sm font-semibold text-slate-700">Class days</legend>
-                        <div class="mt-2 flex flex-wrap gap-2">
-                            @foreach (['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as $day)
-                                <label class="cursor-pointer">
-                                    <input type="checkbox" name="schedule_days[]" value="{{ $day }}" class="peer sr-only aiq-check">
-                                    <span class="inline-flex min-w-12 justify-center rounded-xl border border-slate-200 px-2 py-2 text-xs font-semibold text-slate-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700">{{ $day }}</span>
-                                </label>
-                            @endforeach
-                        </div>
-                    </fieldset>
-
-                    <div>
-                        <label for="start-time-{{ $offering->id }}" class="text-sm font-semibold text-slate-700">Start time</label>
-                        <input id="start-time-{{ $offering->id }}" name="start_time" type="time" required class="mt-2 w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 aiq-field">
-                    </div>
-
-                    <div>
-                        <label for="end-time-{{ $offering->id }}" class="text-sm font-semibold text-slate-700">End time</label>
-                        <input id="end-time-{{ $offering->id }}" name="end_time" type="time" required class="mt-2 w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 aiq-field">
-                    </div>
-
-                    <div class="md:col-span-2">
-                        <label for="room-{{ $offering->id }}" class="text-sm font-semibold text-slate-700">Room <span class="font-normal text-slate-400">(optional)</span></label>
-                        <input id="room-{{ $offering->id }}" name="room" type="text" placeholder="e.g. Room 205" class="mt-2 w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 aiq-field">
-                    </div>
-
-                    <div class="md:col-span-2 flex justify-end">
-                        <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 aiq-button aiq-button-primary">
-                            Save subject
-                        </button>
-                    </div>
-                </form>
-
-                <form data-student-filter method="POST" action="{{ route('teacher.subjects.students.sync', $offering) }}">
+                <form data-student-filter data-class-id="{{ $offering->class_id }}" method="POST" action="{{ route('teacher.subjects.students.sync', $offering) }}">
                     @csrf
 
                     <div class="grid gap-4 border-b border-slate-100 bg-slate-50 p-5 sm:grid-cols-2 xl:grid-cols-4">
@@ -316,18 +219,8 @@
                             <p class="mt-1 font-mono font-semibold text-slate-800">{{ $offering->edp_code }}</p>
                         </div>
                         <div>
-                            <label for="class-{{ $offering->id }}" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Class</label>
-                            <select
-                                id="class-{{ $offering->id }}"
-                                name="class_id"
-                                required
-                                class="mt-1 w-full rounded-xl border-slate-300 bg-white text-sm font-semibold text-slate-800 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 aiq-field">
-                                @foreach ($classes as $class)
-                                    <option value="{{ $class->id }}" @selected((int) $offering->class_id === (int) $class->id)>
-                                        {{ $class->name }}
-                                    </option>
-                                @endforeach
-                            </select>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Assigned class</p>
+                            <p class="mt-1 font-semibold text-slate-800">{{ $offering->schoolClass?->name ?? 'Class unavailable' }}</p>
                         </div>
                         <div>
                             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Schedule</p>
@@ -379,8 +272,8 @@
             </article>
         @empty
             <div class="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center aiq-panel">
-                <p class="font-bold text-slate-800">No subjects created yet</p>
-                <p class="mt-1 text-sm text-slate-500">Use the form above to create your first subject.</p>
+                <p class="font-bold text-slate-800">No subjects assigned yet</p>
+                <p class="mt-1 text-sm text-slate-500">An administrator must assign a subject offering to you.</p>
             </div>
         @endforelse
     </section>
@@ -390,14 +283,14 @@
 @push('scripts')
     <script>
         function filterStudents(form) {
-            const classSelect = form.querySelector('[name="class_id"]');
+            const classId = form.dataset.classId;
             const options = [...form.querySelectorAll('[data-student-option]')];
             let visibleCount = 0;
 
             options.forEach((option) => {
                 const checkbox = option.querySelector('input[type="checkbox"]');
                 const classIds = (option.dataset.classIds || '').split(',');
-                const isEligible = classSelect.value !== '' && classIds.includes(classSelect.value);
+                const isEligible = classId !== '' && classIds.includes(classId);
 
                 option.style.display = isEligible ? '' : 'none';
                 checkbox.disabled = !isEligible;
@@ -416,28 +309,7 @@
         }
 
         document.querySelectorAll('form[data-student-filter]').forEach((form) => {
-            const classSelect = form.querySelector('[name="class_id"]');
-            classSelect?.addEventListener('change', () => filterStudents(form));
             filterStudents(form);
-        });
-
-        const createForm = document.getElementById('create-subject-form');
-        const createClassSelect = createForm?.querySelector('[name="class_id"]');
-        createClassSelect?.addEventListener('change', () => filterStudents(createForm));
-        if (createForm) {
-            filterStudents(createForm);
-        }
-
-        document.getElementById('generate-edp-code')?.addEventListener('click', function () {
-            const edpCode = document.getElementById('edp_code');
-            if (edpCode) {
-                edpCode.value = String(Math.floor(100000 + Math.random() * 900000));
-                edpCode.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-        });
-
-        document.getElementById('edp_code')?.addEventListener('input', function () {
-            this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6);
         });
     </script>
 @endpush

@@ -18,10 +18,12 @@ it('allows an admin to create and update subjects', function () {
         'fname' => 'Admin',
         'lname' => 'User',
     ]);
+    $teacher = User::factory()->create(['role' => 'teacher']);
 
     $this->actingAs($admin)
         ->post(route('admin.subjects.store'), [
             'name' => 'Mathematics',
+            'teacher_ids' => [$teacher->id],
         ])
         ->assertSessionHasNoErrors();
 
@@ -30,6 +32,7 @@ it('allows an admin to create and update subjects', function () {
     $this->actingAs($admin)
         ->patch(route('admin.subjects.update', $subject), [
             'name' => 'Advanced Mathematics',
+            'teacher_ids' => [$teacher->id],
         ])
         ->assertSessionHasNoErrors();
 
@@ -42,14 +45,26 @@ it('shows subject class and exam pages to an admin', function () {
         'fname' => 'Admin',
         'lname' => 'User',
     ]);
+    $teacher = User::factory()->create(['role' => 'teacher']);
+    $subject = Subject::create(['name' => 'Page Test Subject']);
+    $subject->teachers()->attach($teacher->id);
+    SchoolClass::create([
+        'name' => 'Page Test Class',
+        'created_by' => $teacher->id,
+    ]);
 
     $this->actingAs($admin)
         ->get(route('admin.subjects.index'))
-        ->assertSuccessful();
+        ->assertSuccessful()
+        ->assertSee('Assign Teachers')
+        ->assertSee('Page Test Subject');
 
     $this->actingAs($admin)
         ->get(route('admin.classes.index'))
-        ->assertSuccessful();
+        ->assertSuccessful()
+        ->assertSee('+ Add Class')
+        ->assertSee('Edit / Assign Teacher')
+        ->assertSee('Page Test Class');
 
     $this->actingAs($admin)
         ->get(route('admin.exams.index'))
@@ -228,4 +243,59 @@ it('allows an admin to create a subject and assign teachers', function () {
     $subject = Subject::where('name', 'Information Systems')->firstOrFail();
 
     expect($subject->teachers()->whereKey($teacher->id)->exists())->toBeTrue();
+});
+
+it('allows an admin to create a class and reassign it to another teacher', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $initialTeacher = User::factory()->create(['role' => 'teacher']);
+    $replacementTeacher = User::factory()->create(['role' => 'teacher']);
+
+    $this->actingAs($admin)
+        ->post(route('admin.classes.store'), [
+            'name' => 'BSIT 3A',
+            'created_by' => $initialTeacher->id,
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('success', 'Class created successfully.');
+
+    $class = SchoolClass::where('name', 'BSIT 3A')->firstOrFail();
+
+    expect($class->teacher->is($initialTeacher))->toBeTrue();
+
+    $this->actingAs($admin)
+        ->patch(route('admin.classes.update', $class), [
+            'name' => $class->name,
+            'created_by' => $replacementTeacher->id,
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('success', 'Class updated successfully.');
+
+    expect($class->fresh()->teacher->is($replacementTeacher))->toBeTrue();
+});
+
+it('allows an admin to assign teachers to an existing subject', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $firstTeacher = User::factory()->create(['role' => 'teacher']);
+    $secondTeacher = User::factory()->create(['role' => 'teacher']);
+    $student = User::factory()->create(['role' => 'student']);
+    $subject = Subject::create(['name' => 'Information Systems']);
+    $subject->teachers()->attach($firstTeacher->id);
+
+    $this->actingAs($admin)
+        ->patch(route('admin.subjects.teachers.assign', $subject), [
+            'teacher_ids' => [$student->id],
+        ])
+        ->assertSessionHasErrors('teacher_ids.0');
+
+    expect($subject->fresh()->teachers->modelKeys())->toBe([$firstTeacher->id]);
+
+    $this->actingAs($admin)
+        ->patch(route('admin.subjects.teachers.assign', $subject), [
+            'teacher_ids' => [$secondTeacher->id],
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('success', 'Subject teacher assignments updated successfully.');
+
+    expect($subject->fresh()->teachers->modelKeys())->toBe([$secondTeacher->id])
+        ->and($subject->fresh()->teachers->contains($student))->toBeFalse();
 });

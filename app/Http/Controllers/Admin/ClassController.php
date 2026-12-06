@@ -10,6 +10,7 @@ use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 
 class ClassController extends Controller
 {
@@ -60,10 +61,11 @@ class ClassController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'subject_id' => ['nullable', 'exists:subjects,id'],
-            'created_by' => ['required', 'exists:users,id'],
+            'created_by' => [
+                'required',
+                Rule::exists('users', 'id')->where('role', 'teacher'),
+            ],
         ]);
-
-        abort_unless(User::whereKey($data['created_by'])->where('role', 'teacher')->exists(), 422);
 
         $data['class_code'] = SchoolClass::generateClassCode();
         $class = SchoolClass::create($data);
@@ -78,10 +80,11 @@ class ClassController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'subject_id' => ['nullable', 'exists:subjects,id'],
-            'created_by' => ['required', 'exists:users,id'],
+            'created_by' => [
+                'required',
+                Rule::exists('users', 'id')->where('role', 'teacher'),
+            ],
         ]);
-
-        abort_unless(User::whereKey($data['created_by'])->where('role', 'teacher')->exists(), 422);
 
         $class->update($data);
         $logger->log('class.updated', 'Administrator updated a class.', $class);

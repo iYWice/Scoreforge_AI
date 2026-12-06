@@ -176,11 +176,6 @@ Route::middleware(['auth', 'role:teacher'])->group(function () {
     )->name('teacher.analytics.predictions.export');
 
     Route::post(
-        '/teacher/classes/{class}/subjects',
-        [ClassSubjectController::class, 'storeOffering']
-    )->name('teacher.classes.subjects.store');
-
-    Route::post(
         '/teacher/class-subjects/{classSubject}/students',
         [ClassSubjectController::class, 'assignStudents']
     )->name('teacher.class-subjects.students.assign');
@@ -235,17 +230,8 @@ Route::middleware(['auth', 'role:teacher'])->group(function () {
     )->name('teacher.subjects.index');
 
     Route::post(
-        '/teacher/subjects',
-        [ClassSubjectController::class, 'storeIndependentSubject']
-    )->name('teacher.subjects.store');
-
-    Route::post(
         '/teacher/subjects/{classSubject}/students',
         [ClassSubjectController::class, 'syncTeacherSubjectStudents']
     )->name('teacher.subjects.students.sync');
 
-    Route::patch(
-        '/teacher/subjects/{classSubject}',
-        [ClassSubjectController::class, 'updateTeacherSubject']
-    )->name('teacher.subjects.update');
 });

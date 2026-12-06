@@ -5,11 +5,8 @@ namespace App\Http\Controllers\Teacher;
 use App\Http\Controllers\Controller;
 use App\Models\ClassSubject;
 use App\Models\SchoolClass;
-use App\Models\Subject;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 class ClassSubjectController extends Controller
 {
@@ -48,12 +45,6 @@ class ClassSubjectController extends Controller
             ->with('success', 'Class created successfully.');
     }
 
-    // SUBJECT CREATION IS ADMIN-ONLY
-    public function storeSubject(Request $request)
-    {
-        abort(403, 'Only administrators can create subjects.');
-    }
-
     // DELETE CLASS
     public function destroyClass($id)
     {
@@ -75,60 +66,13 @@ class ClassSubjectController extends Controller
         );
     }
 
-    // SUBJECT DELETION IS ADMIN-ONLY
-    public function destroySubject($id)
-    {
-        abort(403, 'Only administrators can delete subjects.');
-    }
-
-    // ADD A SUBJECT OFFERING TO A CLASS
-    public function storeOffering(Request $request, SchoolClass $class)
-    {
-        abort_unless((int) $class->created_by === (int) auth()->id(), 403);
-
-        $validated = $request->validate([
-            'subject_id' => [
-                'required',
-                Rule::exists('subjects', 'id')
-                    ->whereIn('id', auth()->user()->teachingSubjects()->pluck('subjects.id')->all()),
-            ],
-            'edp_code' => ['required', 'digits:6', 'unique:class_subjects,edp_code'],
-            'schedule_days' => ['required', 'array', 'min:1'],
-            'schedule_days.*' => ['required', 'string', 'in:Mon,Tue,Wed,Thu,Fri,Sat,Sun'],
-            'start_time' => ['required', 'date_format:H:i'],
-            'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
-            'room' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        $subject = Subject::query()
-            ->whereKey($validated['subject_id'])
-            ->whereHas('teachers', fn ($query) => $query->whereKey(auth()->id()))
-            ->firstOrFail();
-
-        $schedule = implode(', ', $validated['schedule_days'])
-            .' | '.$validated['start_time'].'-'.$validated['end_time'];
-
-        if (! empty($validated['room'])) {
-            $schedule .= ' | '.$validated['room'];
-        }
-
-        $class->classSubjects()->create([
-            'subject_id' => $subject->id,
-            'teacher_id' => auth()->id(),
-            'edp_code' => strtoupper(trim($validated['edp_code'])),
-            'schedule' => $schedule,
-        ]);
-
-        return back()->with('success', 'Subject offering added to the class.');
-    }
-
     // ASSIGN JOINED STUDENTS TO A SUBJECT OFFERING
     public function assignStudents(Request $request, ClassSubject $classSubject)
     {
         $class = $classSubject->schoolClass;
 
         abort_unless(
-            $class && (int) $class->created_by === (int) auth()->id(),
+            $class && (int) $classSubject->teacher_id === (int) auth()->id(),
             403
         );
 
@@ -174,7 +118,10 @@ class ClassSubjectController extends Controller
             ->get();
 
         $classes = SchoolClass::query()
-            ->where('created_by', auth()->id())
+            ->where(function ($query) {
+                $query->where('created_by', auth()->id())
+                    ->orWhereHas('classSubjects', fn ($offerings) => $offerings->where('teacher_id', auth()->id()));
+            })
             ->with('students')
             ->orderBy('name')
             ->get();
@@ -185,93 +132,11 @@ class ClassSubjectController extends Controller
             ->orderBy('fname')
             ->get(['id', 'fname', 'lname', 'email']);
 
-        $assignedSubjects = auth()->user()->teachingSubjects()
-            ->orderBy('subjects.name')
-            ->get(['subjects.id', 'subjects.name']);
-
         return view('teacher.subjects.index', compact(
             'offerings',
             'classes',
-            'students',
-            'assignedSubjects'
+            'students'
         ));
-    }
-
-    public function storeIndependentSubject(Request $request)
-    {
-        $request->merge([
-            'edp_code' => strtoupper(trim((string) $request->input('edp_code'))),
-        ]);
-
-        $validated = $request->validate([
-            'subject_id' => [
-                'required',
-                Rule::exists('subjects', 'id')
-                    ->whereIn('id', auth()->user()->teachingSubjects()->pluck('subjects.id')->all()),
-            ],
-            'edp_code' => ['required', 'digits:6', 'unique:class_subjects,edp_code'],
-            'class_id' => [
-                'required',
-                Rule::exists('classes', 'id')
-                    ->where('created_by', auth()->id()),
-            ],
-            'schedule_days' => ['required', 'array', 'min:1'],
-            'schedule_days.*' => ['required', 'string', 'in:Mon,Tue,Wed,Thu,Fri,Sat,Sun'],
-            'start_time' => ['required', 'date_format:H:i'],
-            'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
-            'room' => ['nullable', 'string', 'max:255'],
-            'student_ids' => ['nullable', 'array'],
-            'student_ids.*' => ['integer', 'distinct', 'exists:users,id'],
-        ]);
-
-        $class = SchoolClass::query()
-            ->whereKey($validated['class_id'])
-            ->where('created_by', auth()->id())
-            ->firstOrFail();
-
-        $studentIds = collect($validated['student_ids'] ?? [])
-            ->map(fn ($id) => (int) $id)
-            ->unique()
-            ->values();
-
-        $eligibleStudentIds = $class->students()
-            ->where('users.role', 'student')
-            ->whereIn('users.id', $studentIds)
-            ->pluck('users.id')
-            ->map(fn ($id) => (int) $id);
-
-        if ($eligibleStudentIds->count() !== $studentIds->count()) {
-            return back()
-                ->withInput()
-                ->withErrors(['student_ids' => 'Select students enrolled in the selected class only.']);
-        }
-
-        $schedule = implode(', ', $validated['schedule_days'])
-            .' | '.$validated['start_time'].'-'.$validated['end_time'];
-
-        if (! empty($validated['room'])) {
-            $schedule .= ' | '.$validated['room'];
-        }
-
-        DB::transaction(function () use ($validated, $class, $studentIds, $schedule) {
-            $offering = ClassSubject::create([
-                'class_id' => $class->id,
-                'subject_id' => $validated['subject_id'],
-                'teacher_id' => auth()->id(),
-                'edp_code' => $validated['edp_code'],
-                'schedule' => $schedule,
-            ]);
-
-            $syncData = $studentIds->mapWithKeys(fn ($id) => [
-                $id => ['assigned_by' => auth()->id()],
-            ])->all();
-
-            $offering->students()->sync($syncData);
-        });
-
-        return redirect()
-            ->route('teacher.subjects.index')
-            ->with('success', 'Subject created and students enrolled.');
     }
 
     public function syncTeacherSubjectStudents(Request $request, ClassSubject $classSubject)
@@ -282,19 +147,13 @@ class ClassSubjectController extends Controller
         );
 
         $validated = $request->validate([
-            'class_id' => [
-                'required',
-                Rule::exists('classes', 'id')
-                    ->where('created_by', auth()->id()),
-            ],
             'student_ids' => ['nullable', 'array'],
             'student_ids.*' => ['integer', 'distinct', 'exists:users,id'],
         ]);
 
-        $class = SchoolClass::query()
-            ->whereKey($validated['class_id'])
-            ->where('created_by', auth()->id())
-            ->firstOrFail();
+        $class = $classSubject->schoolClass;
+
+        abort_if($class === null, 404);
 
         $studentIds = collect($validated['student_ids'] ?? [])
             ->map(fn ($id) => (int) $id)
@@ -313,73 +172,12 @@ class ClassSubjectController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($class, $studentIds, $classSubject) {
-            $classSubject->update([
-                'class_id' => $class->id,
-            ]);
+        $syncData = $studentIds->mapWithKeys(fn ($id) => [
+            $id => ['assigned_by' => auth()->id()],
+        ])->all();
 
-            $syncData = $studentIds->mapWithKeys(fn ($id) => [
-                $id => ['assigned_by' => auth()->id()],
-            ])->all();
+        $classSubject->students()->sync($syncData);
 
-            $classSubject->students()->sync($syncData);
-        });
-
-        return back()->with('success', 'Subject class and student list updated.');
-    }
-
-    public function updateTeacherSubject(Request $request, ClassSubject $classSubject)
-    {
-        abort_unless(
-            (int) $classSubject->teacher_id === (int) auth()->id(),
-            403
-        );
-
-        $request->merge([
-            'edp_code' => strtoupper(trim((string) $request->input('edp_code'))),
-        ]);
-
-        $validated = $request->validate([
-            'subject_id' => [
-                'required',
-                Rule::exists('subjects', 'id')
-                    ->whereIn('id', auth()->user()->teachingSubjects()->pluck('subjects.id')->all()),
-            ],
-            'edp_code' => [
-                'required',
-                'digits:6',
-                Rule::unique('class_subjects', 'edp_code')->ignore($classSubject->id),
-            ],
-            'class_id' => [
-                'required',
-                Rule::exists('classes', 'id')
-                    ->where('created_by', auth()->id()),
-            ],
-            'schedule_days' => ['required', 'array', 'min:1'],
-            'schedule_days.*' => ['required', 'string', 'in:Mon,Tue,Wed,Thu,Fri,Sat,Sun'],
-            'start_time' => ['required', 'date_format:H:i'],
-            'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
-            'room' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        $schedule = implode(', ', $validated['schedule_days'])
-            .' | '.$validated['start_time'].'-'.$validated['end_time'];
-
-        if (! empty($validated['room'])) {
-            $schedule .= ' | '.$validated['room'];
-        }
-
-        DB::transaction(function () use ($validated, $classSubject, $schedule) {
-            $classSubject->update([
-                'class_id' => $validated['class_id'],
-                'subject_id' => $validated['subject_id'],
-                'edp_code' => $validated['edp_code'],
-                'schedule' => $schedule,
-            ]);
-        });
-
-        return redirect()
-            ->route('teacher.subjects.index')
-            ->with('success', 'Subject updated successfully.');
+        return back()->with('success', 'Student list updated.');
     }
 }

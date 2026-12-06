@@ -4,7 +4,7 @@
 @section('page-title', 'Subject Management')
 
 @section('content')
-<div class="space-y-6 aiq-subject-management-admin" x-data="{ createOpen: false, editSubject: null }">
+<div class="space-y-6 aiq-subject-management-admin" x-data="{ createOpen: false, editSubject: null, assignSubject: null }">
     <div class="flex flex-wrap items-center justify-between gap-4 aiq-panel aiq-panel-interactive p-5 sm:p-6">
         <div>
             <h1 class="text-2xl font-bold text-slate-900">Subjects</h1>
@@ -74,6 +74,9 @@
                     <td class="px-5 py-4">{{ $subject->created_at->format('Y-m-d H:i') }}</td>
                     <td class="px-5 py-4">
                         <div class="flex flex-wrap justify-end gap-2">
+                            <button type="button"
+                                @click="assignSubject = {{ Illuminate\Support\Js::from(['id' => $subject->id, 'name' => $subject->name, 'teacher_ids' => $subject->teachers->pluck('id')->all()]) }}"
+                                class="font-medium text-emerald-700 hover:underline aiq-button aiq-button-secondary">Assign Teachers</button>
                             <button type="button" @click="editSubject = {{ Illuminate\Support\Js::from(['id' => $subject->id, 'name' => $subject->name, 'teacher_ids' => $subject->teachers->pluck('id')->all()]) }}"
                                 class="font-medium text-indigo-600 hover:underline aiq-button aiq-button-secondary">Edit</button>
                             <form method="POST" action="{{ route('admin.subjects.destroy', $subject) }}" onsubmit="return confirm('Delete this subject?')">
@@ -140,6 +143,39 @@
                         </label>
                     </div>
                     <button class="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white aiq-button aiq-button-primary">Save Changes</button>
+                </form>
+            </template>
+        </div>
+    </div>
+
+    <div x-show="assignSubject" x-cloak class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4">
+        <div class="my-auto w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl aiq-panel">
+            <div class="mb-5 flex items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold">Assign Teachers</h2>
+                    <p class="mt-1 text-sm text-slate-500" x-text="assignSubject?.name"></p>
+                </div>
+                <button type="button" @click="assignSubject = null" class="aiq-button aiq-button-secondary" aria-label="Close">✕</button>
+            </div>
+            <template x-if="assignSubject">
+                <form method="POST" :action="'{{ url('/admin/subjects') }}/' + assignSubject.id + '/teachers'" class="space-y-4">
+                    @csrf
+                    @method('PATCH')
+                    <p class="text-sm text-slate-600">Select the teachers who should receive this subject. Clear all selections to unassign it.</p>
+                    <div class="grid max-h-72 gap-2 overflow-y-auto sm:grid-cols-2">
+                        @forelse($teachers as $teacher)
+                            <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 p-3 text-sm font-medium hover:bg-slate-50">
+                                <input type="checkbox" name="teacher_ids[]" :value="{{ $teacher->id }}" x-model="assignSubject.teacher_ids">
+                                <span>{{ trim($teacher->fname.' '.$teacher->lname) ?: $teacher->email }}</span>
+                            </label>
+                        @empty
+                            <p class="text-sm text-slate-500 sm:col-span-2">No teacher accounts are available.</p>
+                        @endforelse
+                    </div>
+                    <div class="flex justify-end gap-3">
+                        <button type="button" @click="assignSubject = null" class="rounded-xl border border-slate-300 px-4 py-2 font-semibold text-slate-700">Cancel</button>
+                        <button class="rounded-xl bg-indigo-600 px-4 py-2 font-semibold text-white aiq-button aiq-button-primary">Save Assignments</button>
+                    </div>
                 </form>
             </template>
         </div>

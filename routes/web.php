@@ -1,10 +1,10 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Student\ExamAttemptController;
 use App\Http\Controllers\Teacher\ClassSubjectController;
 use App\Http\Controllers\Teacher\DashboardController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
@@ -47,20 +47,11 @@ Route::middleware(['auth', 'role:teacher'])
             [ClassSubjectController::class, 'storeClass']
         )->name('classes.store');
 
-        Route::post(
-            '/subjects',
-            [ClassSubjectController::class, 'storeSubject']
-        )->name('subjects.store');
-
         Route::delete(
             '/classes/{id}',
             [ClassSubjectController::class, 'destroyClass']
         )->name('classes.destroy');
 
-        Route::delete(
-            '/subjects/{id}',
-            [ClassSubjectController::class, 'destroySubject']
-        )->name('subjects.destroy');
     });
 
 Route::middleware(['auth', 'role:student'])->group(function () {
@@ -79,7 +70,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
         return view('admin.dashboard');
     });
 });
-require __DIR__ . '/auth.php';
-require __DIR__ . '/admin.php';
-require __DIR__ . '/teacher.php';
-require __DIR__ . '/student.php';
+require __DIR__.'/auth.php';
+require __DIR__.'/admin.php';
+require __DIR__.'/teacher.php';
+require __DIR__.'/student.php';

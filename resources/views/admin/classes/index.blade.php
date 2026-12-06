@@ -15,10 +15,10 @@
                 Manage classes, teachers, subjects, and enrollment.
             </p>
         </div>
-        <!-- <button type="button" @click="createOpen = true"
+        <button type="button" @click="createOpen = true"
             class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">
             + Add Class
-        </button> -->
+        </button>
     </div>
 
     @if(session('success'))
@@ -98,7 +98,7 @@
                                     'subject_id' => $class->subject_id,
                                     'created_by' => $class->created_by,
                                 ]) }}"
-                                class="font-semibold text-slate-700 hover:underline aiq-button aiq-button-secondary">Edit</button>
+                                class="font-semibold text-slate-700 hover:underline aiq-button aiq-button-secondary">Edit / Assign Teacher</button>
                             <form method="POST" action="{{ route('admin.classes.destroy', $class) }}" onsubmit="return confirm('Delete this class?')">
                                 @csrf
                                 @method('DELETE')

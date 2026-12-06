@@ -69,6 +69,24 @@ class SubjectController extends Controller
         return back()->with('success', 'Subject and teacher assignments updated successfully.');
     }
 
+    public function assignTeachers(Request $request, Subject $subject, ActivityLogger $logger): RedirectResponse
+    {
+        $data = $request->validate([
+            'teacher_ids' => ['nullable', 'array'],
+            'teacher_ids.*' => [
+                'required',
+                'integer',
+                'distinct',
+                Rule::exists('users', 'id')->where('role', 'teacher'),
+            ],
+        ]);
+
+        $subject->teachers()->sync($data['teacher_ids'] ?? []);
+        $logger->log('subject.teachers_assigned', 'Administrator updated subject teacher assignments.', $subject);
+
+        return back()->with('success', 'Subject teacher assignments updated successfully.');
+    }
+
     public function destroy(Subject $subject, ActivityLogger $logger): RedirectResponse
     {
         $subjectName = $subject->name;

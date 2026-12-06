@@ -19,27 +19,20 @@ function enrollStudent(SchoolClass $class, User $student): void
     $class->students()->attach($student->id);
 }
 
-function validSubjectOfferingPayload(SchoolClass $class, array $studentIds): array
-{
-    $subject = Subject::create(['name' => 'Mathematics']);
-    $subject->teachers()->attach($class->created_by);
-
-    return [
-        'subject_id' => $subject->id,
-        'edp_code' => '123456',
-        'class_id' => $class->id,
-        'schedule_days' => ['Mon'],
-        'start_time' => '09:00',
-        'end_time' => '10:00',
-        'student_ids' => $studentIds,
-    ];
-}
-
-test('subject student choices include class membership for filtering', function () {
+test('assigned offering shows only students with matching class membership', function () {
     $teacher = User::factory()->create(['role' => 'teacher']);
     $class = createTeacherClass($teacher, 'Class A');
     $student = User::factory()->create(['role' => 'student']);
     enrollStudent($class, $student);
+    $subject = Subject::create(['name' => 'Mathematics']);
+    $subject->teachers()->attach($teacher->id);
+    ClassSubject::create([
+        'class_id' => $class->id,
+        'subject_id' => $subject->id,
+        'teacher_id' => $teacher->id,
+        'edp_code' => '112233',
+        'schedule' => 'Mon | 09:00-10:00',
+    ]);
 
     $response = $this->actingAs($teacher)->get(route('teacher.subjects.index'));
 
@@ -47,24 +40,12 @@ test('subject student choices include class membership for filtering', function 
     $response->assertSee('data-class-ids="'.$class->id.'"', false);
 });
 
-test('teacher can enroll only students from the selected class in a subject', function () {
+test('teacher cannot create a subject offering', function () {
     $teacher = User::factory()->create(['role' => 'teacher']);
-    $subject = Subject::create(['name' => 'Mathematics']);
-    $subject->teachers()->attach($teacher->id);
-    $selectedClass = createTeacherClass($teacher, 'Class A');
-    $otherClass = createTeacherClass($teacher, 'Class B');
-    $selectedStudent = User::factory()->create(['role' => 'student']);
-    $otherStudent = User::factory()->create(['role' => 'student']);
-    enrollStudent($selectedClass, $selectedStudent);
-    enrollStudent($otherClass, $otherStudent);
 
-    $response = $this->actingAs($teacher)->post(
-        route('teacher.subjects.store'),
-        validSubjectOfferingPayload($selectedClass, [$selectedStudent->id, $otherStudent->id])
-    );
-
-    $response->assertSessionHasErrors('student_ids');
-    $this->assertDatabaseMissing('class_subjects', ['edp_code' => '123456']);
+    $this->actingAs($teacher)
+        ->post('/teacher/subjects', [])
+        ->assertMethodNotAllowed();
 });
 
 test('teacher can update a subject roster only with students from its selected class', function () {
@@ -86,7 +67,7 @@ test('teacher can update a subject roster only with students from its selected c
     $response = $this->actingAs($teacher)->post(
         route('teacher.subjects.students.sync', $offering),
         [
-            'class_id' => $selectedClass->id,
+            'class_id' => $otherClass->id,
             'student_ids' => [$otherStudent->id],
         ]
     );
@@ -96,9 +77,41 @@ test('teacher can update a subject roster only with students from its selected c
         'class_subject_id' => $offering->id,
         'student_id' => $otherStudent->id,
     ]);
+    expect($offering->fresh()->class_id)->toBe($selectedClass->id);
 });
 
-test('teacher can edit their subject offering', function () {
+test('assigned teacher can enroll students in an admin-created class without changing its class', function () {
+    $teacher = User::factory()->create(['role' => 'teacher']);
+    $admin = User::factory()->create(['role' => 'admin']);
+    $class = SchoolClass::create([
+        'name' => 'Admin Section',
+        'created_by' => $admin->id,
+    ]);
+    $student = User::factory()->create(['role' => 'student']);
+    enrollStudent($class, $student);
+    $subject = Subject::create(['name' => 'Admin Assigned Subject']);
+    $subject->teachers()->attach($teacher->id);
+    $offering = ClassSubject::create([
+        'class_id' => $class->id,
+        'subject_id' => $subject->id,
+        'teacher_id' => $teacher->id,
+        'edp_code' => '345678',
+        'schedule' => 'Tue | 10:00-11:00',
+    ]);
+
+    $this->actingAs($teacher)
+        ->post(route('teacher.subjects.students.sync', $offering), [
+            'class_id' => 999999,
+            'student_ids' => [$student->id],
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('success', 'Student list updated.');
+
+    expect($offering->fresh()->class_id)->toBe($class->id)
+        ->and($offering->students()->whereKey($student->id)->exists())->toBeTrue();
+});
+
+test('teacher cannot edit the subject or class assigned by an admin', function () {
     $teacher = User::factory()->create(['role' => 'teacher']);
     $class = createTeacherClass($teacher, 'Class A');
     $subject = Subject::create(['name' => 'Mathematics']);
@@ -111,28 +124,22 @@ test('teacher can edit their subject offering', function () {
         'schedule' => 'Mon | 09:00-10:00',
     ]);
 
-    $response = $this->actingAs($teacher)->patch(
-        route('teacher.subjects.update', $offering),
-        [
+    $this->actingAs($teacher)
+        ->patch('/teacher/subjects/'.$offering->id, [
             'subject_id' => $subject->id,
-            'edp_code' => '123456',
             'class_id' => $class->id,
-            'schedule_days' => ['Mon', 'Wed'],
-            'start_time' => '10:00',
-            'end_time' => '11:30',
-            'room' => 'Room 205',
-        ]
-    );
+        ])
+        ->assertNotFound();
 
-    $response
-        ->assertRedirect(route('teacher.subjects.index'))
-        ->assertSessionHas('success', 'Subject updated successfully.');
+    $this->get(route('teacher.subjects.index'))
+        ->assertSuccessful()
+        ->assertSee('Mathematics')
+        ->assertSee('Class A')
+        ->assertDontSee('Edit subject')
+        ->assertDontSee('name="class_id"', false);
 
-    $offering->refresh();
-
-    expect($offering->edp_code)->toBe('123456')
-        ->and($offering->schedule)->toBe('Mon, Wed | 10:00-11:30 | Room 205')
-        ->and($offering->subject->name)->toBe('Mathematics');
+    expect($offering->fresh()->subject_id)->toBe($subject->id)
+        ->and($offering->fresh()->class_id)->toBe($class->id);
 });
 
 test('teacher can edit their class name', function () {
