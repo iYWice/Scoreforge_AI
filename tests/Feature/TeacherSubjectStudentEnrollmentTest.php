@@ -40,6 +40,20 @@ test('assigned offering shows only students with matching class membership', fun
     $response->assertSee('data-class-ids="'.$class->id.'"', false);
 });
 
+test('teacher subjects page includes a clickable step-by-step guide', function () {
+    $teacher = User::factory()->create(['role' => 'teacher']);
+
+    $this->actingAs($teacher)
+        ->get(route('teacher.subjects.index'))
+        ->assertSuccessful()
+        ->assertSee('Teacher Guide')
+        ->assertSee('Teacher subject guide')
+        ->assertSee('Wait for your admin assignment')
+        ->assertSee('Select the students')
+        ->assertSee('Save the roster')
+        ->assertSee('x-show="guideOpen"', false);
+});
+
 test('teacher cannot create a subject offering', function () {
     $teacher = User::factory()->create(['role' => 'teacher']);
 
