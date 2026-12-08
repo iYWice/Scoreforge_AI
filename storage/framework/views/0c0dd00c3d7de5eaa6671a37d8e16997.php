@@ -579,9 +579,10 @@ if (($attempt->total_score ?? 0) <= 0) {
                     type="button"
                     data-plain="true"
                     @click="tab = 'responses'"
-                    class="group min-w-0 border-0 border-b border-slate-200 bg-transparent
+                    class="group aiq-panel-interactive min-w-0 border-0 border-b border-slate-200 bg-transparent
                            pb-4 text-left shadow-none outline-none
-                           transition-all active:scale-[0.97]
+                           transition-all duration-300 active:scale-[0.97]
+                           hover:-translate-y-1 hover:cursor-pointer
                            sm:min-h-[112px] sm:border-b-0 sm:border-r sm:pb-0 sm:pr-5">
 
                     <p
