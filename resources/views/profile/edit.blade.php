@@ -204,8 +204,10 @@
                             <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">Verified</span>
                         @else
                             <span class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700">Not verified</span>
-                            @if(session('status') === 'verification-link-sent')
-                                <p class="mt-2 text-xs font-semibold text-emerald-700">A verification link was sent to {{ $user->email }}.</p>
+                            @if(session('status') === 'verification-code-sent')
+                                <p class="mt-2 text-xs font-semibold text-emerald-700" role="status">
+                                    ✓ Verification code sent to {{ $user->email }}. It expires in 15 minutes.
+                                </p>
                             @endif
                             <form method="POST" action="{{ route('verification.code.send') }}" class="mt-3">
                                 @csrf

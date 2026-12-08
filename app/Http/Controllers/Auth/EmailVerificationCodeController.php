@@ -18,7 +18,9 @@ class EmailVerificationCodeController extends Controller
             return redirect()->intended(route('dashboard', absolute: false));
         }
 
-        return view('auth.verify-email-code');
+        return view('auth.verify-email-code', [
+            'verified' => $request->user()->hasVerifiedEmail(),
+        ]);
     }
 
     public function send(Request $request): RedirectResponse
@@ -70,6 +72,8 @@ class EmailVerificationCodeController extends Controller
             'email_verification_expires_at' => null,
         ])->save();
 
-        return redirect()->intended(route('dashboard', absolute: false).'?verified=1');
+        return redirect()
+            ->route('verification.code.form')
+            ->with('status', 'email-verified-successfully');
     }
 }

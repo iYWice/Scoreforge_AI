@@ -239,8 +239,10 @@ unset($__errorArgs, $__bag); ?>
                             <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">Verified</span>
                         <?php else: ?>
                             <span class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700">Not verified</span>
-                            <?php if(session('status') === 'verification-link-sent'): ?>
-                                <p class="mt-2 text-xs font-semibold text-emerald-700">A verification link was sent to <?php echo e($user->email); ?>.</p>
+                            <?php if(session('status') === 'verification-code-sent'): ?>
+                                <p class="mt-2 text-xs font-semibold text-emerald-700" role="status">
+                                    ✓ Verification code sent to <?php echo e($user->email); ?>. It expires in 15 minutes.
+                                </p>
                             <?php endif; ?>
                             <form method="POST" action="<?php echo e(route('verification.code.send')); ?>" class="mt-3">
                                 <?php echo csrf_field(); ?>
