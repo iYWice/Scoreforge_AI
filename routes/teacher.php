@@ -149,6 +149,11 @@ Route::middleware(['auth', 'role:teacher'])->group(function () {
         [AIQuestionBuilderController::class, 'commit']
     )->name('teacher.ai-questions.commit');
 
+    Route::post(
+        '/teacher/exams/{exam}/ai-question-builder/{session}/save',
+        [AIQuestionBuilderController::class, 'saveSelected']
+    )->name('teacher.ai-questions.save');
+
     Route::put(
         '/teacher/exams/{exam}/ai-question-builder/{session}/questions/{questionIndex}',
         [AIQuestionBuilderController::class, 'updateGeneratedQuestion']

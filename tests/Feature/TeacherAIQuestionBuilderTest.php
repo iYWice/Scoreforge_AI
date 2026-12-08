@@ -48,7 +48,7 @@ function createAiQuestionBuilderTestSession(User $teacher, Exam $exam): Question
     ]);
 }
 
-it('limits the question count to the exam slots that are still open', function () {
+it('allows generating more questions than the exam currently has slots for', function () {
     $teacher = User::factory()->create(['role' => 'teacher']);
     $exam = createAiQuestionBuilderTestExam($teacher, totalItems: 4);
 
@@ -66,9 +66,9 @@ it('limits the question count to the exam slots that are still open', function (
         ->get(route('teacher.ai-questions.create', $exam))
         ->assertSuccessful()
         ->assertViewHas('remainingQuestionSlots', 2)
-        ->assertSee('max="2"', false)
-        ->assertSee('value="2"', false)
-        ->assertSee('Generation is limited to the 2 question slots remaining in this exam.');
+        ->assertSee('max="50"', false)
+        ->assertSee('value="10"', false)
+        ->assertSee('2 question slots currently remain. Adding more questions will expand the exam and recalculate its passing score to 75%.');
 });
 
 it('adds a selected generated question and its choices to the exam', function () {
@@ -90,7 +90,7 @@ it('adds a selected generated question and its choices to the exam', function ()
         ->and($session->fresh()->status)->toBe('used');
 });
 
-it('reports when selected generated questions exceed the remaining exam slots', function () {
+it('expands a full exam and recalculates its passing score when questions are added', function () {
     $teacher = User::factory()->create(['role' => 'teacher']);
     $exam = createAiQuestionBuilderTestExam($teacher, totalItems: 1);
     $session = createAiQuestionBuilderTestSession($teacher, $exam);
@@ -104,32 +104,48 @@ it('reports when selected generated questions exceed the remaining exam slots', 
     ]);
 
     $this->actingAs($teacher)
-        ->from(route('teacher.ai-questions.review', [$exam, $session]))
-        ->followingRedirects()
+        ->get(route('teacher.ai-questions.review', [$exam, $session]))
+        ->assertSuccessful()
+        ->assertSee('Add selected to this exam')
+        ->assertSee('0 question slots remain. Adding more will expand exam capacity and recalculate the passing score to 75%.');
+
+    $this->actingAs($teacher)
         ->post(route('teacher.ai-questions.commit', [$exam, $session]), [
             'action' => 'use',
             'selected_questions' => [0],
         ])
-        ->assertSuccessful()
-        ->assertSee('Only 0 question slots remain. Select fewer questions.')
-        ->assertSee('0 question slots remain in this exam.');
+        ->assertRedirect(route('teacher.exams.questions', $exam))
+        ->assertSessionHas('success', '1 questions added to the examination. Exam capacity expanded to 2 questions and the passing score was adjusted to 2 (75%).');
 
-    expect($exam->questions()->count())->toBe(1)
-        ->and($session->fresh()->status)->toBe('draft');
+    expect($exam->fresh()->total_items)->toBe(2)
+        ->and($exam->fresh()->passing_score)->toBe(2)
+        ->and($exam->questions()->count())->toBe(2)
+        ->and($session->fresh()->status)->toBe('used');
 });
 
 it('saves selected generated questions to the question bank', function () {
     $teacher = User::factory()->create(['role' => 'teacher']);
     $exam = createAiQuestionBuilderTestExam($teacher);
     $session = createAiQuestionBuilderTestSession($teacher, $exam);
+    $reviewUrl = route('teacher.ai-questions.review', [$exam, $session]);
 
     $this->actingAs($teacher)
-        ->post(route('teacher.ai-questions.commit', [$exam, $session]), [
-            'action' => 'save',
+        ->get($reviewUrl)
+        ->assertSuccessful()
+        ->assertSee('formaction="'.route('teacher.ai-questions.save', [$exam, $session]).'"', false)
+        ->assertSee('value="use"', false);
+
+    $this->actingAs($teacher)
+        ->from($reviewUrl)
+        ->post(route('teacher.ai-questions.save', [$exam, $session]), [
             'selected_questions' => [0],
         ])
-        ->assertRedirect()
+        ->assertRedirect($reviewUrl)
         ->assertSessionHas('success', 'Selected questions were saved to your question bank.');
+
+    $this->get($reviewUrl)
+        ->assertSuccessful()
+        ->assertSee('Selected questions were saved to your question bank.');
 
     expect(QuestionGenerationSession::query()
         ->where('purpose', 'question_bank')

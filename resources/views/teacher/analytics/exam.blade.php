@@ -941,12 +941,12 @@ $examStatus = strtolower($exam->status ?? 'draft');
 
             <div class="border-t border-slate-200">
 
-                @forelse($topics as $topic)
+                <?php foreach ($topics as $topic): ?>
 
-                @php
+                <?php
                 $topicAccuracy = (float) $topic['accuracy'];
                 $safeTopicAccuracy = max(0, min(100, $topicAccuracy));
-                @endphp
+                ?>
 
 
                 <div
@@ -1013,7 +1013,9 @@ $examStatus = strtolower($exam->status ?? 'draft');
 
                 </div>
 
-                @empty
+                <?php endforeach; ?>
+
+                <?php if ($topics->isEmpty()): ?>
 
                 <div class="border-b border-slate-200 py-16 text-center">
 
@@ -1028,7 +1030,7 @@ $examStatus = strtolower($exam->status ?? 'draft');
 
                 </div>
 
-                @endforelse
+                <?php endif; ?>
 
             </div>
 
@@ -1230,21 +1232,16 @@ $examStatus = strtolower($exam->status ?? 'draft');
 
                     <tbody>
 
-                        @forelse($questions as $question)
+                        <?php $questionIndex = 0; ?>
+                        <?php foreach ($questions as $question): ?>
+                        <?php $questionIndex++; ?>
 
-                        @php
-                        $difficultyLabel =
-                        $question['difficulty'] ?? 'Unknown';
-
-                        $questionText =
-                        $question['question_text'] ?? '';
-
-                        $questionTopic =
-                        $question['topic'] ?? '';
-
-                        $questionAccuracy =
-                        (float) ($question['accuracy'] ?? 0);
-                        @endphp
+                        <?php
+                        $difficultyLabel = $question['difficulty'] ?? 'Unknown';
+                        $questionText = $question['question_text'] ?? '';
+                        $questionTopic = $question['topic'] ?? '';
+                        $questionAccuracy = (float) ($question['accuracy'] ?? 0);
+                        ?>
 
 
                         <tr
@@ -1269,7 +1266,7 @@ $examStatus = strtolower($exam->status ?? 'draft');
                             <td class="px-5 py-4">
 
                                 <span class="text-xs font-black text-slate-400">
-                                    {{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}
+                                    {{ str_pad($questionIndex, 2, '0', STR_PAD_LEFT) }}
                                 </span>
 
                             </td>
@@ -1413,7 +1410,9 @@ $examStatus = strtolower($exam->status ?? 'draft');
 
                         </tr>
 
-                        @empty
+                        <?php endforeach; ?>
+
+                        @if($questions->isEmpty())
 
                         <tr>
 
@@ -1434,7 +1433,7 @@ $examStatus = strtolower($exam->status ?? 'draft');
 
                         </tr>
 
-                        @endforelse
+                        @endif
 
                     </tbody>
 

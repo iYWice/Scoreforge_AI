@@ -13,7 +13,6 @@ use App\Services\GeminiService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Smalot\PdfParser\Parser;
 use Throwable;
@@ -72,15 +71,6 @@ class AIQuestionBuilderController extends Controller
             'difficulty' => ['nullable', 'in:easy,medium,hard'],
         ]);
 
-        $requestedQuestionCount = (int) $validated['question_count'];
-        $remainingQuestionSlots = max(
-            0,
-            (int) $exam->total_items - $exam->questions()->count()
-        );
-        $questionCountToGenerate = $remainingQuestionSlots > 0
-            ? min($requestedQuestionCount, $remainingQuestionSlots)
-            : $requestedQuestionCount;
-
         $uploadedFile = $request->file('source_file');
         $storedPath = $uploadedFile->store('question-builder', 'local');
 
@@ -98,7 +88,7 @@ class AIQuestionBuilderController extends Controller
 
             $questions = $geminiService->generateQuestions(
                 $sourceText,
-                $questionCountToGenerate,
+                (int) $validated['question_count'],
                 $validated['question_types'],
                 $validated['difficulty'] ?? null
             );
@@ -126,19 +116,10 @@ class AIQuestionBuilderController extends Controller
                 ]
             );
 
-            $redirect = redirect()->route('teacher.ai-questions.review', [
+            return redirect()->route('teacher.ai-questions.review', [
                 'exam' => $exam,
                 'session' => $session,
             ]);
-
-            if ($questionCountToGenerate < $requestedQuestionCount) {
-                $redirect->with(
-                    'info',
-                    "Question count was adjusted to {$questionCountToGenerate} to match this exam's remaining slots."
-                );
-            }
-
-            return $redirect;
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($storedPath);
 
@@ -182,6 +163,16 @@ class AIQuestionBuilderController extends Controller
     /**
      * Save selected questions to the bank or add them to the exam.
      */
+    public function saveSelected(
+        Request $request,
+        Exam $exam,
+        QuestionGenerationSession $session
+    ) {
+        $request->merge(['action' => 'save']);
+
+        return $this->commit($request, $exam, $session);
+    }
+
     public function commit(
         Request $request,
         Exam $exam,
@@ -255,19 +246,26 @@ class AIQuestionBuilderController extends Controller
             );
         }
 
-        $published = DB::transaction(function () use ($exam, $selectedQuestions, $session): bool {
+        /** @var array{published: bool, capacity_expanded: bool, total_items: int, passing_score: int} $result */
+        $result = DB::transaction(function () use ($exam, $selectedQuestions, $session): array {
             $lockedExam = Exam::query()
                 ->lockForUpdate()
                 ->findOrFail($exam->id);
 
-            $remaining = max(
-                0,
-                (int) $lockedExam->total_items - $lockedExam->questions()->count()
+            $currentQuestionCount = $lockedExam->questions()->count();
+            $currentTotalItems = (int) $lockedExam->total_items;
+            $newTotalItems = max(
+                $currentTotalItems,
+                $currentQuestionCount + $selectedQuestions->count()
             );
+            $capacityExpanded = $newTotalItems > $currentTotalItems;
+            $passingScore = (int) $lockedExam->passing_score;
 
-            if ($selectedQuestions->count() > $remaining) {
-                throw ValidationException::withMessages([
-                    'selected_questions' => "Only {$remaining} question slots remain. Select fewer questions.",
+            if ($capacityExpanded) {
+                $passingScore = (int) ceil($newTotalItems * 0.75);
+                $lockedExam->update([
+                    'total_items' => $newTotalItems,
+                    'passing_score' => $passingScore,
                 ]);
             }
 
@@ -303,7 +301,12 @@ class AIQuestionBuilderController extends Controller
                 $session->update(['status' => 'used']);
             }
 
-            return $lockedExam->publishWhenComplete();
+            return [
+                'published' => $lockedExam->publishWhenComplete(),
+                'capacity_expanded' => $capacityExpanded,
+                'total_items' => $newTotalItems,
+                'passing_score' => $passingScore,
+            ];
         });
 
         app(ActivityLogger::class)->log(
@@ -315,7 +318,11 @@ class AIQuestionBuilderController extends Controller
 
         $message = $selectedQuestions->count().' questions added to the examination.';
 
-        if ($published) {
+        if ($result['capacity_expanded']) {
+            $message .= " Exam capacity expanded to {$result['total_items']} questions and the passing score was adjusted to {$result['passing_score']} (75%).";
+        }
+
+        if ($result['published']) {
             $message .= ' The exam is now published and student offering lists are refreshed.';
         }
 

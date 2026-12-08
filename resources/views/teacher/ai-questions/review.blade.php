@@ -120,13 +120,12 @@
         method="POST"
         action="{{ route('teacher.ai-questions.commit', [$exam, $session]) }}">
         @csrf
-        <input type="hidden" name="action" value="use">
 
         <div class="aiq-action-bar review-action-bar mb-5 flex flex-col gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
             <p class="text-sm text-indigo-950">
                 Select questions to save or add to <strong>{{ $exam->title }}</strong>.
                 <span class="mt-1 block text-xs font-medium">
-                    {{ $remainingQuestionSlots }} question {{ $remainingQuestionSlots === 1 ? 'slot' : 'slots' }} remain in this exam.
+                    {{ $remainingQuestionSlots }} question {{ $remainingQuestionSlots === 1 ? 'slot' : 'slots' }} remain. Adding more will expand exam capacity and recalculate the passing score to 75%.
                 </span>
             </p>
 
@@ -134,8 +133,7 @@
                 @if($session->purpose !== 'question_bank')
                 <button
                     type="submit"
-                    name="action"
-                    value="save"
+                    formaction="{{ route('teacher.ai-questions.save', [$exam, $session]) }}"
                     class="aiq-button aiq-button-secondary rounded-xl border border-indigo-200 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">
                     Save selected for later
                 </button>

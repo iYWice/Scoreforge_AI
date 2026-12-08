@@ -100,6 +100,10 @@ it('renders the teacher exam response page', function () {
     $this->actingAs($teacher)
         ->get(route('teacher.exams.show', $exam))
         ->assertSuccessful()
+        ->assertSee('sm:grid-cols-2 xl:grid-cols-4', false)
+        ->assertSee('data-plain="true"', false)
+        ->assertSee('Student attempts')
+        ->assertSee('xl:grid-cols-12', false)
         ->assertViewHas('notTakenStudents', function ($notTakenStudents) use ($student) {
             return $notTakenStudents->contains('id', $student->id);
         });
@@ -302,4 +306,32 @@ it('defaults to randomized questions and preserves an attempt question order', f
 
     expect($attempt->orderedQuestions()->pluck('id')->all())
         ->toBe([3, 1, 2]);
+});
+
+it('renders the teacher exam analysis page without completed responses', function () {
+    $teacher = User::factory()->create(['role' => 'teacher']);
+    $class = SchoolClass::create([
+        'name' => 'Grade 7',
+        'created_by' => $teacher->id,
+    ]);
+    $subject = Subject::create(['name' => 'Mathematics']);
+
+    $exam = Exam::create([
+        'title' => 'Analysis Mathematics Exam',
+        'exam_code' => 'ANALYSIS1',
+        'subject_id' => $subject->id,
+        'class_id' => $class->id,
+        'total_items' => 1,
+        'created_by' => $teacher->id,
+        'status' => 'published',
+        'duration' => 60,
+        'passing_score' => 1,
+    ]);
+
+    $this->actingAs($teacher)
+        ->get(route('teacher.analytics.exam', $exam))
+        ->assertSuccessful()
+        ->assertSee('Analysis Mathematics Exam')
+        ->assertSee('Examination performance, topic accuracy and item-level analysis.')
+        ->assertSee('No topic data available.');
 });

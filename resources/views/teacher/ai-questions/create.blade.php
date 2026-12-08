@@ -238,8 +238,8 @@
                     type="number"
                     name="question_count"
                     min="1"
-                    max="{{ $remainingQuestionSlots > 0 ? min(50, $remainingQuestionSlots) : 50 }}"
-                    value="{{ min((int) old('question_count', 10), $remainingQuestionSlots > 0 ? min(50, $remainingQuestionSlots) : 50) }}"
+                    max="50"
+                    value="{{ old('question_count', 10) }}"
                     required
                     class="aiq-field w-full rounded-xl
                            border-slate-300
@@ -247,11 +247,7 @@
                            focus:ring-indigo-500">
 
                 <p class="mt-2 text-xs text-slate-500">
-                    @if($remainingQuestionSlots > 0)
-                    Generation is limited to the {{ $remainingQuestionSlots }} question {{ $remainingQuestionSlots === 1 ? 'slot' : 'slots' }} remaining in this exam.
-                    @else
-                    This exam has no open question slots. You can still generate questions to save for later.
-                    @endif
+                    {{ $remainingQuestionSlots }} question {{ $remainingQuestionSlots === 1 ? 'slot' : 'slots' }} currently remain. Adding more questions will expand the exam and recalculate its passing score to 75%.
                 </p>
 
             </div>
