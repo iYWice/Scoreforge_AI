@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
+use App\Http\Controllers\Auth\EmailVerificationCodeController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\NewPasswordController;
@@ -83,4 +84,15 @@ Route::middleware('auth')->group(function () {
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
+
+    Route::get('verify-email-code', [EmailVerificationCodeController::class, 'create'])
+        ->name('verification.code.form');
+
+    Route::post('verify-email-code/send', [EmailVerificationCodeController::class, 'send'])
+        ->middleware('throttle:6,1')
+        ->name('verification.code.send');
+
+    Route::post('verify-email-code', [EmailVerificationCodeController::class, 'verify'])
+        ->middleware('throttle:10,1')
+        ->name('verification.code.verify');
 });

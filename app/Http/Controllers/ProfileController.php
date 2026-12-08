@@ -60,6 +60,8 @@ class ProfileController extends Controller
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
+            $user->email_verification_code_hash = null;
+            $user->email_verification_expires_at = null;
         }
 
         $user->save();

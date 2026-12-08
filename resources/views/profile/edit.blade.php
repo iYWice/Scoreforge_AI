@@ -207,12 +207,16 @@
                             @if(session('status') === 'verification-link-sent')
                                 <p class="mt-2 text-xs font-semibold text-emerald-700">A verification link was sent to {{ $user->email }}.</p>
                             @endif
-                            <form method="POST" action="{{ route('verification.send') }}" class="mt-3">
+                            <form method="POST" action="{{ route('verification.code.send') }}" class="mt-3">
                                 @csrf
                                 <button type="submit" class="w-full rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100">
-                                    Send verification email
+                                    Send 6-digit code
                                 </button>
                             </form>
+                            <a href="{{ route('verification.code.form') }}"
+                                class="mt-2 block w-full rounded-xl border border-slate-300 px-3 py-2 text-center text-xs font-bold text-slate-700 transition hover:bg-slate-50">
+                                Enter verification code
+                            </a>
                         @endif
                     </dd>
                 </div>

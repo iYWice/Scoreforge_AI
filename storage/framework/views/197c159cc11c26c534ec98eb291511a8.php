@@ -242,12 +242,16 @@ unset($__errorArgs, $__bag); ?>
                             <?php if(session('status') === 'verification-link-sent'): ?>
                                 <p class="mt-2 text-xs font-semibold text-emerald-700">A verification link was sent to <?php echo e($user->email); ?>.</p>
                             <?php endif; ?>
-                            <form method="POST" action="<?php echo e(route('verification.send')); ?>" class="mt-3">
+                            <form method="POST" action="<?php echo e(route('verification.code.send')); ?>" class="mt-3">
                                 <?php echo csrf_field(); ?>
                                 <button type="submit" class="w-full rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100">
-                                    Send verification email
+                                    Send 6-digit code
                                 </button>
                             </form>
+                            <a href="<?php echo e(route('verification.code.form')); ?>"
+                                class="mt-2 block w-full rounded-xl border border-slate-300 px-3 py-2 text-center text-xs font-bold text-slate-700 transition hover:bg-slate-50">
+                                Enter verification code
+                            </a>
                         <?php endif; ?>
                     </dd>
                 </div>
