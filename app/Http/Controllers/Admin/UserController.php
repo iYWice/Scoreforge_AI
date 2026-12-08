@@ -102,7 +102,7 @@ class UserController extends Controller
         if ($user->role === 'teacher') {
             DB::table('department_teacher')->updateOrInsert(
                 ['department_id' => $user->department_id, 'teacher_id' => $user->id],
-                ['created_at' => now(), 'updated_at' => now()]
+                []
             );
         }
 
@@ -176,7 +176,7 @@ class UserController extends Controller
             DB::table('department_teacher')->where('teacher_id', $user->id)->delete();
             DB::table('department_teacher')->updateOrInsert(
                 ['department_id' => $user->department_id, 'teacher_id' => $user->id],
-                ['created_at' => now(), 'updated_at' => now()]
+                []
             );
         } else {
             DB::table('department_teacher')->where('teacher_id', $user->id)->delete();

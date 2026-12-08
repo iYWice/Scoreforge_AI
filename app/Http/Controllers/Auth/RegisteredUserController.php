@@ -87,10 +87,7 @@ class RegisteredUserController extends Controller
                         'department_id' => $validated['department_id'],
                         'teacher_id' => $user->id,
                     ],
-                    [
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]
+                    []
                 );
             }
 

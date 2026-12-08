@@ -2,14 +2,12 @@
 
 namespace App\Models;
 
-use App\Notifications\EmailVerificationCodeNotification;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\Hash;
 
 #[Fillable([
     'name',
@@ -100,17 +98,6 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function sendEmailVerificationNotification(): void
     {
-        if ($this->hasVerifiedEmail()) {
-            return;
-        }
-
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-
-        $this->forceFill([
-            'email_verification_code_hash' => Hash::make($code),
-            'email_verification_expires_at' => now()->addMinutes(15),
-        ])->saveQuietly();
-
-        $this->notify(new EmailVerificationCodeNotification($code));
+        // Verification codes are generated and sent explicitly by EmailVerificationCodeController.
     }
 }
