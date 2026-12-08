@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\SchoolClass;
 use App\Models\Subject;
 use App\Models\User;
 use App\Services\ActivityLogger;
@@ -22,7 +23,7 @@ class SubjectController extends Controller
         ]);
 
         $subjects = Subject::query()
-            ->with(['teachers'])
+            ->with(['teachers', 'classSubjects.schoolClass'])
             ->withCount(['exams', 'classSubjects'])
             ->when($filters['date_from'] ?? null, fn ($query, $date) => $query->where('created_at', '>=', Carbon::parse($date)->startOfMinute()))
             ->when($filters['date_to'] ?? null, fn ($query, $date) => $query->where('created_at', '<=', Carbon::parse($date)->endOfMinute()))
@@ -36,7 +37,12 @@ class SubjectController extends Controller
             ->orderBy('fname')
             ->get(['id', 'fname', 'lname', 'email']);
 
-        return view('admin.subjects.index', compact('subjects', 'teachers'));
+        $classes = SchoolClass::query()
+            ->with('teacher')
+            ->orderBy('name')
+            ->get(['id', 'name', 'class_code', 'created_by']);
+
+        return view('admin.subjects.index', compact('subjects', 'teachers', 'classes'));
     }
 
     public function store(Request $request, ActivityLogger $logger): RedirectResponse
@@ -85,6 +91,47 @@ class SubjectController extends Controller
         $logger->log('subject.teachers_assigned', 'Administrator updated subject teacher assignments.', $subject);
 
         return back()->with('success', 'Subject teacher assignments updated successfully.');
+    }
+
+    public function assignClasses(Request $request, Subject $subject, ActivityLogger $logger): RedirectResponse
+    {
+        $data = $request->validate([
+            'class_ids' => ['nullable', 'array'],
+            'class_ids.*' => [
+                'required',
+                'integer',
+                'distinct',
+                Rule::exists('classes', 'id'),
+            ],
+        ]);
+
+        $classIds = $data['class_ids'] ?? [];
+
+        foreach ($subject->classSubjects as $offering) {
+            if (! in_array((int) $offering->class_id, array_map('intval', $classIds), true)) {
+                $offering->delete();
+            }
+        }
+
+        foreach ($classIds as $classId) {
+            $class = SchoolClass::query()->findOrFail($classId);
+
+            $subject->classSubjects()->firstOrCreate(
+                [
+                    'class_id' => $class->id,
+                    'subject_id' => $subject->id,
+                    'teacher_id' => $class->created_by,
+                ],
+                [
+                    'edp_code' => 'SUB'.str_pad((string) $subject->id, 3, '0', STR_PAD_LEFT).str_pad((string) $class->id, 3, '0', STR_PAD_LEFT),
+                    'schedule' => 'To be scheduled',
+                ]
+            );
+        }
+
+        $logger->log('subject.classes_assigned', 'Administrator updated subject class assignments.', $subject);
+
+        return back()->with('success', 'Subject class assignments updated successfully.');
     }
 
     public function destroy(Subject $subject, ActivityLogger $logger): RedirectResponse

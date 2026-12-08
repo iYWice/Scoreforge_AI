@@ -63,7 +63,7 @@
         Subjects your teacher assigned to you in this class.
     </p>
 
-    <form method="POST" action="{{ route('student.classes.offerings.update', $class) }}" class="mt-5">
+    <!-- <form method="POST" action="{{ route('student.classes.offerings.update', $class) }}" class="mt-5">
         @csrf
         @method('PUT')
         <div class="grid gap-4 md:grid-cols-2">
@@ -85,11 +85,11 @@
         @endforelse
         </div>
             <button type="submit" class="mt-4 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">Save selected offerings</button>
-    </form>
+    </form> -->
 
-    <p class="mt-1 text-sm text-slate-500">
+    <!-- <p class="mt-1 text-sm text-slate-500">
         Select only the EDP offerings you are taking in this section. Checked offerings are already selected.
-    </p>
+    </p> -->
 </section>
     {{-- Exams --}}
     <section>

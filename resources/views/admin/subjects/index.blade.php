@@ -4,7 +4,7 @@
 @section('page-title', 'Subject Management')
 
 @section('content')
-<div class="space-y-6 aiq-subject-management-admin" x-data="{ createOpen: false, editSubject: null, assignSubject: null, createTeacherSearch: '', editTeacherSearch: '', assignTeacherSearch: '' }">
+<div class="space-y-6 aiq-subject-management-admin" x-data="{ createOpen: false, editSubject: null, assignSubject: null, assignClasses: null, createTeacherSearch: '', editTeacherSearch: '', assignTeacherSearch: '', classSearch: '' }">
     <div class="flex flex-wrap items-center justify-between gap-4 aiq-panel aiq-panel-interactive p-5 sm:p-6">
         <div>
             <h1 class="text-2xl font-bold text-slate-900">Subjects</h1>
@@ -84,6 +84,9 @@
                                 @method('DELETE')
                                 <button class="font-medium text-red-600 hover:underline aiq-button aiq-button-danger">Delete</button>
                             </form>
+                            <button type="button"
+                                @click="assignClasses = {{ Illuminate\Support\Js::from(['id' => $subject->id, 'name' => $subject->name, 'class_ids' => $subject->classSubjects->pluck('class_id')->filter()->values()->all()]) }}"
+                                class="font-medium text-violet-700 hover:underline aiq-button aiq-button-secondary">Assign Classes</button>
                         </div>
                     </td>
                 </tr>
@@ -235,6 +238,56 @@
                     <div class="flex justify-end gap-3">
                         <button type="button" @click="assignSubject = null" class="rounded-xl border border-slate-300 px-4 py-2 font-semibold text-slate-700">Cancel</button>
                         <button class="rounded-xl bg-indigo-600 px-4 py-2 font-semibold text-white aiq-button aiq-button-primary">Save Assignments</button>
+                    </div>
+                </form>
+            </template>
+        </div>
+    </div>
+
+    <div x-show="assignClasses" x-cloak
+        class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm">
+        <div class="my-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl aiq-panel">
+            <div class="flex items-start justify-between gap-4 border-b border-slate-200 bg-gradient-to-r from-violet-50 via-white to-indigo-50 px-6 py-5">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-violet-600">Class assignments</span>
+                    <h2 class="mt-1 text-xl font-black text-slate-950">Assign Classes</h2>
+                    <p class="mt-1 text-sm text-slate-500" x-text="assignClasses?.name"></p>
+                </div>
+                <button type="button" @click="assignClasses = null" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:text-slate-950" aria-label="Close">✕</button>
+            </div>
+
+            <template x-if="assignClasses">
+                <form method="POST" :action="'{{ url('/admin/subjects') }}/' + assignClasses.id + '/classes'" class="space-y-5 p-6">
+                    @csrf
+                    @method('PATCH')
+
+                    <div class="flex items-center justify-between gap-3">
+                        <p class="text-sm text-slate-600">Search and select the classes that should offer this subject.</p>
+                        <p class="shrink-0 text-xs font-bold text-violet-700" x-text="assignClasses.class_ids.length + ' selected'"></p>
+                    </div>
+
+                    <input type="search" x-model="classSearch" placeholder="Search class name or class code..."
+                        class="w-full rounded-xl border-slate-300 px-3 py-2.5 text-sm aiq-field">
+
+                    <div class="grid max-h-72 gap-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/60 p-3 sm:grid-cols-2">
+                        @forelse($classes as $class)
+                            <label x-show="{{ Illuminate\Support\Js::from(strtolower(trim($class->name.' '.$class->class_code))) }}.includes(classSearch.toLowerCase())"
+                                class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-violet-300 hover:bg-violet-50/40">
+                                <input type="checkbox" name="class_ids[]" :value="{{ $class->id }}" x-model="assignClasses.class_ids"
+                                    class="h-4 w-4 rounded border-slate-300 text-violet-600">
+                                <span class="min-w-0">
+                                    <span class="block truncate text-sm font-bold text-slate-800">{{ $class->name }}</span>
+                                    <span class="block text-xs font-semibold text-slate-400">{{ $class->class_code }}</span>
+                                </span>
+                            </label>
+                        @empty
+                            <p class="text-sm text-slate-500 sm:col-span-2">No classes are available.</p>
+                        @endforelse
+                    </div>
+
+                    <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+                        <button type="button" @click="assignClasses = null" class="rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50">Cancel</button>
+                        <button type="submit" class="rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-violet-200 transition hover:-translate-y-0.5 hover:bg-violet-700 aiq-button aiq-button-primary">Save Class Assignments</button>
                     </div>
                 </form>
             </template>

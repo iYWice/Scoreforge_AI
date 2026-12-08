@@ -101,6 +101,8 @@ Route::middleware(['auth', 'role:admin'])
             ->name('subjects.update');
         Route::patch('/subjects/{subject}/teachers', [SubjectController::class, 'assignTeachers'])
             ->name('subjects.teachers.assign');
+        Route::patch('/subjects/{subject}/classes', [SubjectController::class, 'assignClasses'])
+            ->name('subjects.classes.assign');
         Route::delete('/subjects/{subject}', [SubjectController::class, 'destroy'])
             ->name('subjects.destroy');
         Route::get('/department-directory', [
