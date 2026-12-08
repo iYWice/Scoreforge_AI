@@ -2,7 +2,34 @@
 <?php $__env->startSection('eyebrow', 'Account Settings'); ?>
 
 <?php $__env->startSection('content'); ?>
-<div class="mx-auto max-w-3xl space-y-6 aiq-profile-settings">
+<div class="mx-auto max-w-6xl space-y-6 aiq-profile-settings">
+
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white aiq-panel aiq-panel-interactive">
+        <div class="grid gap-6 bg-gradient-to-r from-indigo-50 via-white to-violet-50 p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
+            <div class="flex items-center gap-4">
+                <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 text-xl font-black text-white shadow-lg shadow-indigo-200">
+                    <?php echo e(strtoupper(substr($user->fname ?: 'U', 0, 1).substr($user->lname ?: '', 0, 1))); ?>
+
+                </div>
+                <div>
+                    <p class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-indigo-600"><?php echo e(ucfirst($user->role)); ?> account</p>
+                    <h1 class="mt-1 text-2xl font-black text-slate-950"><?php echo e(trim($user->fname.' '.$user->lname) ?: 'User Profile'); ?></h1>
+                    <p class="mt-1 text-sm text-slate-500"><?php echo e($user->email); ?></p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                <?php $__currentLoopData = $profileStats; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $label => $value): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                    <div class="min-w-24 rounded-xl border border-slate-200 bg-white px-4 py-3 text-center shadow-sm">
+                        <p class="text-[9px] font-extrabold uppercase tracking-[0.14em] text-slate-400"><?php echo e($label); ?></p>
+                        <p class="mt-1 text-lg font-black text-slate-950"><?php echo e($value); ?></p>
+                    </div>
+                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+            </div>
+        </div>
+    </section>
+
+    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 aiq-panel aiq-panel-interactive">
         <div class="mb-6">
@@ -118,6 +145,60 @@ unset($__errorArgs, $__bag); ?>
             </div>
             <?php endif; ?>
 
+            <?php if($user->role !== 'admin'): ?>
+            <div class="grid gap-5 sm:grid-cols-2" x-data="{ departmentCode: <?php echo e(Illuminate\Support\Js::from($department?->code ?? '')); ?> }">
+                <div>
+                    <label for="department_id" class="mb-1 block text-sm font-semibold text-slate-700">Department</label>
+                    <select id="department_id" name="department_id" required
+                        @change="departmentCode = $event.target.selectedOptions[0].dataset.code"
+                        class="w-full rounded-xl border-slate-300 aiq-field">
+                        <option value="">Select department</option>
+                        <?php $__currentLoopData = $departments; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $departmentOption): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                            <option value="<?php echo e($departmentOption->id); ?>" data-code="<?php echo e($departmentOption->code); ?>"
+                                <?php if((string) old('department_id', $user->department_id) === (string) $departmentOption->id): echo 'selected'; endif; ?>>
+                                <?php echo e($departmentOption->name); ?>
+
+                            </option>
+                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                    </select>
+                    <?php $__errorArgs = ['department_id'];
+$__bag = $errors->getBag($__errorArgs[1] ?? 'default');
+if ($__bag->has($__errorArgs[0])) :
+if (isset($message)) { $__messageOriginal = $message; }
+$message = $__bag->first($__errorArgs[0]); ?><p class="mt-1 text-sm text-red-600"><?php echo e($message); ?></p><?php unset($message);
+if (isset($__messageOriginal)) { $message = $__messageOriginal; }
+endif;
+unset($__errorArgs, $__bag); ?>
+                </div>
+
+                <?php if($user->role === 'student'): ?>
+                <div>
+                    <label for="year_level" class="mb-1 block text-sm font-semibold text-slate-700">Year level</label>
+                    <select id="year_level" name="year_level" required class="w-full rounded-xl border-slate-300 aiq-field">
+                        <option value="">Select year level</option>
+                        <?php $__currentLoopData = ['Grade 1','Grade 2','Grade 3','Grade 4','Grade 5','Grade 6','Grade 7','Grade 8','Grade 9','Grade 10']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $level): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                            <option value="<?php echo e($level); ?>" x-show="departmentCode === 'BED'" <?php if(old('year_level', $user->year_level) === $level): echo 'selected'; endif; ?>><?php echo e($level); ?></option>
+                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                        <?php $__currentLoopData = ['Grade 11','Grade 12']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $level): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                            <option value="<?php echo e($level); ?>" x-show="departmentCode === 'SHS'" <?php if(old('year_level', $user->year_level) === $level): echo 'selected'; endif; ?>><?php echo e($level); ?></option>
+                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                        <?php $__currentLoopData = ['1st Year','2nd Year','3rd Year','4th Year']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $level): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                            <option value="<?php echo e($level); ?>" x-show="departmentCode !== '' && departmentCode !== 'BED' && departmentCode !== 'SHS'" <?php if(old('year_level', $user->year_level) === $level): echo 'selected'; endif; ?>><?php echo e($level); ?></option>
+                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                    </select>
+                    <?php $__errorArgs = ['year_level'];
+$__bag = $errors->getBag($__errorArgs[1] ?? 'default');
+if ($__bag->has($__errorArgs[0])) :
+if (isset($message)) { $__messageOriginal = $message; }
+$message = $__bag->first($__errorArgs[0]); ?><p class="mt-1 text-sm text-red-600"><?php echo e($message); ?></p><?php unset($message);
+if (isset($__messageOriginal)) { $message = $__messageOriginal; }
+endif;
+unset($__errorArgs, $__bag); ?>
+                </div>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+
             <button
                 type="submit"
                 class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 aiq-button aiq-button-primary">
@@ -126,9 +207,58 @@ unset($__errorArgs, $__bag); ?>
         </form>
     </section>
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 aiq-panel aiq-panel-interactive">
-        <?php echo $__env->make('profile.partials.update-password-form', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
-    </section>
+    <aside class="space-y-6">
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 aiq-panel aiq-panel-interactive">
+            <h2 class="text-sm font-black text-slate-950">Account Details</h2>
+
+            <?php
+                $profileAccountId = $user->role === 'teacher'
+                    ? $user->teacher_id
+                    : ($user->role === 'student' ? $user->student_id : null);
+            ?>
+
+            <dl class="mt-4 space-y-4 text-sm">
+                <div>
+                    <dt class="text-[9px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Account ID</dt>
+                    <dd class="mt-1 font-mono font-bold text-slate-900"><?php echo e($profileAccountId ?? 'System account'); ?></dd>
+                </div>
+                <div>
+                    <dt class="text-[9px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Department</dt>
+                    <dd class="mt-1 font-semibold text-slate-900"><?php echo e($department?->name ?? 'Unassigned'); ?></dd>
+                </div>
+                <?php if($user->role === 'student'): ?>
+                <div>
+                    <dt class="text-[9px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Year Level</dt>
+                    <dd class="mt-1 font-semibold text-slate-900"><?php echo e($user->year_level ?: 'Not set'); ?></dd>
+                </div>
+                <?php endif; ?>
+                <div>
+                    <dt class="text-[9px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Email Verification</dt>
+                    <dd class="mt-1">
+                        <?php if($user->email_verified_at): ?>
+                            <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">Verified</span>
+                        <?php else: ?>
+                            <span class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700">Not verified</span>
+                        <?php endif; ?>
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-[9px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Member Since</dt>
+                    <dd class="mt-1 font-semibold text-slate-900"><?php echo e($user->created_at?->format('M d, Y') ?? '—'); ?></dd>
+                </div>
+                <div>
+                    <dt class="text-[9px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Last Updated</dt>
+                    <dd class="mt-1 font-semibold text-slate-900"><?php echo e($user->updated_at?->format('M d, Y h:i A') ?? '—'); ?></dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 aiq-panel aiq-panel-interactive">
+            <?php echo $__env->make('profile.partials.update-password-form', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+        </section>
+    </aside>
+
+    </div>
 
 </div>
 <?php $__env->stopSection(); ?>

@@ -4,7 +4,33 @@
 @section('eyebrow', 'Account Settings')
 
 @section('content')
-<div class="mx-auto max-w-3xl space-y-6 aiq-profile-settings">
+<div class="mx-auto max-w-6xl space-y-6 aiq-profile-settings">
+
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white aiq-panel aiq-panel-interactive">
+        <div class="grid gap-6 bg-gradient-to-r from-indigo-50 via-white to-violet-50 p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
+            <div class="flex items-center gap-4">
+                <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 text-xl font-black text-white shadow-lg shadow-indigo-200">
+                    {{ strtoupper(substr($user->fname ?: 'U', 0, 1).substr($user->lname ?: '', 0, 1)) }}
+                </div>
+                <div>
+                    <p class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-indigo-600">{{ ucfirst($user->role) }} account</p>
+                    <h1 class="mt-1 text-2xl font-black text-slate-950">{{ trim($user->fname.' '.$user->lname) ?: 'User Profile' }}</h1>
+                    <p class="mt-1 text-sm text-slate-500">{{ $user->email }}</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                @foreach($profileStats as $label => $value)
+                    <div class="min-w-24 rounded-xl border border-slate-200 bg-white px-4 py-3 text-center shadow-sm">
+                        <p class="text-[9px] font-extrabold uppercase tracking-[0.14em] text-slate-400">{{ $label }}</p>
+                        <p class="mt-1 text-lg font-black text-slate-950">{{ $value }}</p>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
+    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 aiq-panel aiq-panel-interactive">
         <div class="mb-6">
@@ -99,6 +125,45 @@
             </div>
             @endif
 
+            @if($user->role !== 'admin')
+            <div class="grid gap-5 sm:grid-cols-2" x-data="{ departmentCode: {{ Illuminate\Support\Js::from($department?->code ?? '') }} }">
+                <div>
+                    <label for="department_id" class="mb-1 block text-sm font-semibold text-slate-700">Department</label>
+                    <select id="department_id" name="department_id" required
+                        @change="departmentCode = $event.target.selectedOptions[0].dataset.code"
+                        class="w-full rounded-xl border-slate-300 aiq-field">
+                        <option value="">Select department</option>
+                        @foreach($departments as $departmentOption)
+                            <option value="{{ $departmentOption->id }}" data-code="{{ $departmentOption->code }}"
+                                @selected((string) old('department_id', $user->department_id) === (string) $departmentOption->id)>
+                                {{ $departmentOption->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('department_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                </div>
+
+                @if($user->role === 'student')
+                <div>
+                    <label for="year_level" class="mb-1 block text-sm font-semibold text-slate-700">Year level</label>
+                    <select id="year_level" name="year_level" required class="w-full rounded-xl border-slate-300 aiq-field">
+                        <option value="">Select year level</option>
+                        @foreach(['Grade 1','Grade 2','Grade 3','Grade 4','Grade 5','Grade 6','Grade 7','Grade 8','Grade 9','Grade 10'] as $level)
+                            <option value="{{ $level }}" x-show="departmentCode === 'BED'" @selected(old('year_level', $user->year_level) === $level)>{{ $level }}</option>
+                        @endforeach
+                        @foreach(['Grade 11','Grade 12'] as $level)
+                            <option value="{{ $level }}" x-show="departmentCode === 'SHS'" @selected(old('year_level', $user->year_level) === $level)>{{ $level }}</option>
+                        @endforeach
+                        @foreach(['1st Year','2nd Year','3rd Year','4th Year'] as $level)
+                            <option value="{{ $level }}" x-show="departmentCode !== '' && departmentCode !== 'BED' && departmentCode !== 'SHS'" @selected(old('year_level', $user->year_level) === $level)>{{ $level }}</option>
+                        @endforeach
+                    </select>
+                    @error('year_level')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                </div>
+                @endif
+            </div>
+            @endif
+
             <button
                 type="submit"
                 class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 aiq-button aiq-button-primary">
@@ -107,9 +172,58 @@
         </form>
     </section>
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 aiq-panel aiq-panel-interactive">
-        @include('profile.partials.update-password-form')
-    </section>
+    <aside class="space-y-6">
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 aiq-panel aiq-panel-interactive">
+            <h2 class="text-sm font-black text-slate-950">Account Details</h2>
+
+            @php
+                $profileAccountId = $user->role === 'teacher'
+                    ? $user->teacher_id
+                    : ($user->role === 'student' ? $user->student_id : null);
+            @endphp
+
+            <dl class="mt-4 space-y-4 text-sm">
+                <div>
+                    <dt class="text-[9px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Account ID</dt>
+                    <dd class="mt-1 font-mono font-bold text-slate-900">{{ $profileAccountId ?? 'System account' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-[9px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Department</dt>
+                    <dd class="mt-1 font-semibold text-slate-900">{{ $department?->name ?? 'Unassigned' }}</dd>
+                </div>
+                @if($user->role === 'student')
+                <div>
+                    <dt class="text-[9px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Year Level</dt>
+                    <dd class="mt-1 font-semibold text-slate-900">{{ $user->year_level ?: 'Not set' }}</dd>
+                </div>
+                @endif
+                <div>
+                    <dt class="text-[9px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Email Verification</dt>
+                    <dd class="mt-1">
+                        @if($user->email_verified_at)
+                            <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">Verified</span>
+                        @else
+                            <span class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700">Not verified</span>
+                        @endif
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-[9px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Member Since</dt>
+                    <dd class="mt-1 font-semibold text-slate-900">{{ $user->created_at?->format('M d, Y') ?? '—' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-[9px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Last Updated</dt>
+                    <dd class="mt-1 font-semibold text-slate-900">{{ $user->updated_at?->format('M d, Y h:i A') ?? '—' }}</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 aiq-panel aiq-panel-interactive">
+            @include('profile.partials.update-password-form')
+        </section>
+    </aside>
+
+    </div>
 
 </div>
 @endsection
