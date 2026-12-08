@@ -78,7 +78,6 @@ it('adds a selected generated question and its choices to the exam', function ()
 
     $this->actingAs($teacher)
         ->post(route('teacher.ai-questions.commit', [$exam, $session]), [
-            'action' => 'use',
             'selected_questions' => [0],
         ])
         ->assertRedirect(route('teacher.exams.questions', $exam));

@@ -203,10 +203,11 @@ class AIQuestionBuilderController extends Controller
         );
 
         $validated = $request->validate([
-            'action' => 'required|in:save,use',
+            'action' => 'nullable|in:save,use',
             'selected_questions' => 'required|array|min:1',
             'selected_questions.*' => 'required|integer|min:0',
         ]);
+        $action = $validated['action'] ?? 'use';
 
         $questions = $session->generated_questions ?? [];
 
@@ -223,7 +224,7 @@ class AIQuestionBuilderController extends Controller
             })
             ->values();
 
-        if ($validated['action'] === 'save') {
+        if ($action === 'save') {
             $savedSet = QuestionGenerationSession::create([
                 'user_id' => auth()->id(),
                 'exam_id' => null,

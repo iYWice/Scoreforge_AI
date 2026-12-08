@@ -120,6 +120,7 @@
         method="POST"
         action="{{ route('teacher.ai-questions.commit', [$exam, $session]) }}">
         @csrf
+        <input type="hidden" name="action" value="use">
 
         <div class="aiq-action-bar review-action-bar mb-5 flex flex-col gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
             <p class="text-sm text-indigo-950">
