@@ -2,7 +2,7 @@
 <?php $__env->startSection('page-title', 'Subject Management'); ?>
 
 <?php $__env->startSection('content'); ?>
-<div class="space-y-6 aiq-subject-management-admin" x-data="{ createOpen: false, editSubject: null, assignSubject: null }">
+<div class="space-y-6 aiq-subject-management-admin" x-data="{ createOpen: false, editSubject: null, assignSubject: null, createTeacherSearch: '', editTeacherSearch: '', assignTeacherSearch: '' }">
     <div class="flex flex-wrap items-center justify-between gap-4 aiq-panel aiq-panel-interactive p-5 sm:p-6">
         <div>
             <h1 class="text-2xl font-bold text-slate-900">Subjects</h1>
@@ -96,27 +96,64 @@
     <?php echo e($subjects->links()); ?>
 
 
-    <div x-show="createOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4">
-        <div class="my-auto w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl aiq-panel">
-            <div class="mb-5 flex items-center justify-between"><h2 class="text-lg font-bold">Create Subject</h2><button type="button" @click="createOpen = false" class="aiq-button aiq-button-secondary" style="width:40px;min-width:40px;height:40px;min-height:40px;padding:0">✕</button></div>
-            <form method="POST" action="<?php echo e(route('admin.subjects.store')); ?>" class="space-y-4">
-                <?php echo csrf_field(); ?>
-                <input name="name" required maxlength="255" placeholder="Subject name" class="w-full rounded-xl border-slate-300 aiq-field">
-                <div class="grid gap-4">
-                    <label class="block text-xs font-semibold text-slate-600">
-                        Teachers
-                        <div class="mt-1 grid grid-cols-2 gap-2">
-                            <?php $__currentLoopData = $teachers; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $teacher): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                                <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 p-2 text-sm font-medium">
-                                    <input type="checkbox" name="teacher_ids[]" value="<?php echo e($teacher->id); ?>">
-                                    <?php echo e(trim($teacher->fname.' '.$teacher->lname) ?: $teacher->email); ?>
-
-                                </label>
-                            <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-                        </div>
-                    </label>
+    <div x-show="createOpen" x-cloak
+        class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm">
+        <div class="my-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl aiq-panel">
+            <div class="flex items-start justify-between gap-4 border-b border-slate-200 bg-gradient-to-r from-indigo-50 via-white to-violet-50 px-6 py-5">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-indigo-600">Subject setup</span>
+                    <h2 class="mt-1 text-xl font-black text-slate-950">Create Subject</h2>
+                    <p class="mt-1 text-sm text-slate-500">Add a subject and assign one or more teachers.</p>
                 </div>
-                <button class="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white aiq-button aiq-button-primary">Create Subject</button>
+                <button type="button" @click="createOpen = false" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:text-slate-950" aria-label="Close">✕</button>
+            </div>
+
+            <form method="POST" action="<?php echo e(route('admin.subjects.store')); ?>" class="space-y-5 p-6">
+                <?php echo csrf_field(); ?>
+
+                <label class="block">
+                    <span class="mb-2 block text-xs font-extrabold uppercase tracking-[0.12em] text-slate-600">Subject name <span class="text-rose-500">*</span></span>
+                    <input name="name" required maxlength="255" placeholder="e.g. Introduction to Programming"
+                        class="w-full rounded-xl border-slate-300 px-4 py-3 text-sm font-semibold text-slate-900 aiq-field">
+                    <span class="mt-2 block text-xs text-slate-400">The subject name must be unique.</span>
+                </label>
+
+                <div>
+                    <div class="mb-2 flex items-center justify-between gap-3">
+                        <span class="text-xs font-extrabold uppercase tracking-[0.12em] text-slate-600">Assigned teachers <span class="text-rose-500">*</span></span>
+                        <span class="text-xs font-semibold text-slate-400">Select at least one</span>
+                    </div>
+
+                    <input type="search" x-model="createTeacherSearch" placeholder="Search teacher name or email..."
+                        class="mb-2 w-full rounded-xl border-slate-300 px-3 py-2.5 text-sm aiq-field">
+
+                    <div class="grid max-h-72 gap-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/60 p-3 sm:grid-cols-2">
+                        <?php $__empty_1 = true; $__currentLoopData = $teachers; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $teacher): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
+                            <label x-show="<?php echo e(Illuminate\Support\Js::from(strtolower(trim($teacher->fname.' '.$teacher->lname.' '.$teacher->email)))); ?>.includes(createTeacherSearch.toLowerCase())"
+                                class="group flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-indigo-300 hover:bg-indigo-50/40">
+                                <input type="checkbox" name="teacher_ids[]" value="<?php echo e($teacher->id); ?>" class="h-4 w-4 rounded border-slate-300 text-indigo-600">
+                                <span class="min-w-0">
+                                    <span class="block truncate text-sm font-bold text-slate-800">
+                                        <?php echo e(trim($teacher->fname.' '.$teacher->lname) ?: $teacher->email); ?>
+
+                                    </span>
+                                    <span class="block truncate text-xs text-slate-400"><?php echo e($teacher->email); ?></span>
+                                </span>
+                            </label>
+                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
+                            <p class="text-sm text-slate-500 sm:col-span-2">No teacher accounts are available.</p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <div class="rounded-xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-xs leading-5 text-indigo-800">
+                    <strong>Teacher access:</strong> Assigned teachers can use this subject when creating classes and examinations.
+                </div>
+
+                <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+                    <button type="button" @click="createOpen = false" class="rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50">Cancel</button>
+                    <button type="submit" class="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-200 transition hover:-translate-y-0.5 hover:bg-indigo-700 aiq-button aiq-button-primary">Create Subject</button>
+                </div>
             </form>
         </div>
     </div>
@@ -143,6 +180,25 @@
                                 <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
                             </div>
                         </label>
+                        <div>
+                            <div class="mb-2 flex items-center justify-between gap-3">
+                                <span class="text-xs font-semibold text-slate-600">Assigned teachers</span>
+                                <span class="text-xs text-slate-400">Search by name or email</span>
+                            </div>
+                            <input type="search" x-model="editTeacherSearch" placeholder="Search teachers..."
+                                class="mb-2 w-full rounded-xl border-slate-300 aiq-field">
+                            <div class="max-h-72 grid grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
+                                <?php $__currentLoopData = $teachers; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $teacher): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                    <label x-show="<?php echo e(Illuminate\Support\Js::from(strtolower(trim($teacher->fname.' '.$teacher->lname.' '.$teacher->email)))); ?>.includes(editTeacherSearch.toLowerCase())"
+                                        class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 p-3 text-sm font-medium hover:border-indigo-300 hover:bg-indigo-50/40">
+                                        <input type="checkbox" name="teacher_ids[]" value="<?php echo e($teacher->id); ?>"
+                                            :checked="editSubject.teacher_ids.includes(<?php echo e($teacher->id); ?>)">
+                                        <?php echo e(trim($teacher->fname.' '.$teacher->lname) ?: $teacher->email); ?>
+
+                                    </label>
+                                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                            </div>
+                        </div>
                     </div>
                     <button class="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white aiq-button aiq-button-primary">Save Changes</button>
                 </form>
@@ -163,7 +219,12 @@
                 <form method="POST" :action="'<?php echo e(url('/admin/subjects')); ?>/' + assignSubject.id + '/teachers'" class="space-y-4">
                     <?php echo csrf_field(); ?>
                     <?php echo method_field('PATCH'); ?>
-                    <p class="text-sm text-slate-600">Select the teachers who should receive this subject. Clear all selections to unassign it.</p>
+                    <div class="mb-2 flex items-center justify-between gap-3">
+                        <p class="text-sm text-slate-600">Select the teachers who should receive this subject.</p>
+                        <p class="shrink-0 text-xs font-bold text-indigo-600" x-text="assignSubject.teacher_ids.length + ' selected'"></p>
+                    </div>
+                    <input type="search" x-model="assignTeacherSearch" placeholder="Search teacher name or email..."
+                        class="mb-2 w-full rounded-xl border-slate-300 aiq-field">
                     <div class="grid max-h-72 gap-2 overflow-y-auto sm:grid-cols-2">
                         <?php $__empty_1 = true; $__currentLoopData = $teachers; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $teacher): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
                             <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 p-3 text-sm font-medium hover:bg-slate-50">

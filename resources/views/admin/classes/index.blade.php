@@ -4,7 +4,7 @@
 @section('page-title', 'Class Management')
 
 @section('content')
-<div class="space-y-6 aiq-class-management" x-data="{ createOpen: false, editClass: null }">
+<div class="space-y-6 aiq-class-management" x-data="{ createOpen: false, editClass: null, teacherSearch: '', subjectSearch: '', editTeacherSearch: '', editSubjectSearch: '' }">
 
     <div class="flex flex-wrap items-center justify-between gap-4 aiq-panel aiq-panel-interactive p-5 sm:p-6">
         <div>
@@ -15,10 +15,20 @@
                 Manage classes, teachers, subjects, and enrollment.
             </p>
         </div>
-        <button type="button" @click="createOpen = true"
-            class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">
-            + Add Class
-        </button>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('admin.classes.export', ['format' => 'csv']) }}"
+                class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
+                Export CSV
+            </a>
+            <a href="{{ route('admin.classes.export', ['format' => 'pdf']) }}" target="_blank"
+                class="rounded-xl border border-slate-300 bg-slate-950 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700">
+                Export PDF
+            </a>
+            <button type="button" @click="createOpen = true"
+                class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">
+                + Add Class
+            </button>
+        </div>
     </div>
 
     @if(session('success'))
@@ -120,41 +130,133 @@
 
     {{ $classes->links() }}
 
-    <div x-show="createOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4">
-        <div class="my-auto w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl aiq-panel">
-            <div class="mb-5 flex items-center justify-between"><h2 class="text-lg font-bold">Create Class</h2><button type="button" @click="createOpen = false" class="aiq-button aiq-button-secondary" style="width:40px;min-width:40px;height:40px;min-height:40px;padding:0">✕</button></div>
-            <form method="POST" action="{{ route('admin.classes.store') }}" class="space-y-4">
+    <div x-show="createOpen" x-cloak
+        class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm">
+        <div class="my-auto w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl aiq-panel">
+            <div class="flex items-start justify-between gap-4 border-b border-slate-200 bg-gradient-to-r from-indigo-50 via-white to-violet-50 px-6 py-5">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-indigo-600">New section</span>
+                    <h2 class="mt-1 text-xl font-black text-slate-950">Create Class</h2>
+                    <p class="mt-1 text-sm text-slate-500">Set up a class and assign its primary teacher.</p>
+                </div>
+                <button type="button" @click="createOpen = false" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:text-slate-950" aria-label="Close">✕</button>
+            </div>
+
+            <form method="POST" action="{{ route('admin.classes.store') }}" class="space-y-5 p-6">
                 @csrf
-                <input name="name" required maxlength="255" placeholder="Class name" class="w-full rounded-xl border-slate-300 aiq-field">
-                <select name="subject_id" class="w-full rounded-xl border-slate-300 aiq-field">
-                    <option value="">No subject</option>
-                    @foreach($subjects as $subject)<option value="{{ $subject->id }}">{{ $subject->name }}</option>@endforeach
-                </select>
-                <select name="created_by" required class="w-full rounded-xl border-slate-300 aiq-field">
-                    <option value="">Select teacher</option>
-                    @foreach($teachers as $teacher)<option value="{{ $teacher->id }}">{{ $teacher->fname }} {{ $teacher->lname }}</option>@endforeach
-                </select>
-                <button class="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white aiq-button aiq-button-primary">Create Class</button>
+
+                <label class="block">
+                    <span class="mb-2 block text-xs font-extrabold uppercase tracking-[0.12em] text-slate-600">Class name <span class="text-rose-500">*</span></span>
+                    <input name="name" required maxlength="255" placeholder="e.g. BSIT 2A"
+                        class="w-full rounded-xl border-slate-300 px-4 py-3 text-sm font-semibold text-slate-900 aiq-field">
+                    <span class="mt-2 block text-xs text-slate-400">Use a recognizable section or class name.</span>
+                </label>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <span class="mb-2 block text-xs font-extrabold uppercase tracking-[0.12em] text-slate-600">Primary subject</span>
+                        <input type="search" x-model="subjectSearch" placeholder="Search subjects..."
+                            class="mb-2 w-full rounded-xl border-slate-300 px-3 py-2.5 text-sm aiq-field">
+                        <select name="subject_id" class="w-full rounded-xl border-slate-300 px-3 py-2.5 text-sm aiq-field">
+                            <option value="">No subject selected</option>
+                            @foreach($subjects as $subject)
+                                <option value="{{ $subject->id }}"
+                                    x-show="{{ Illuminate\Support\Js::from(strtolower($subject->name)) }}.includes(subjectSearch.toLowerCase())">
+                                    {{ $subject->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <span class="mt-2 block text-xs text-slate-400">Search and choose an optional primary subject.</span>
+                    </div>
+
+                    <div>
+                        <span class="mb-2 block text-xs font-extrabold uppercase tracking-[0.12em] text-slate-600">Assigned teacher <span class="text-rose-500">*</span></span>
+                        <input type="search" x-model="teacherSearch" placeholder="Search teacher name..."
+                            class="mb-2 w-full rounded-xl border-slate-300 px-3 py-2.5 text-sm aiq-field">
+                        <select name="created_by" required class="w-full rounded-xl border-slate-300 px-3 py-2.5 text-sm aiq-field">
+                            <option value="">Select a teacher</option>
+                            @foreach($teachers as $teacher)
+                                <option value="{{ $teacher->id }}"
+                                    x-show="{{ Illuminate\Support\Js::from(strtolower(trim($teacher->fname.' '.$teacher->lname.' '.$teacher->email))) }}.includes(teacherSearch.toLowerCase())">
+                                    {{ trim($teacher->fname.' '.$teacher->lname) ?: $teacher->email }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <span class="mt-2 block text-xs text-slate-400">Search and select the required class owner.</span>
+                    </div>
+                </div>
+
+                <div class="rounded-xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-xs leading-5 text-indigo-800">
+                    <strong>What happens next?</strong> AI-Q creates a unique class code automatically. You can manage enrollments and additional subjects from the class details page.
+                </div>
+
+                <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+                    <button type="button" @click="createOpen = false" class="rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50">Cancel</button>
+                    <button type="submit" class="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-200 transition hover:-translate-y-0.5 hover:bg-indigo-700 aiq-button aiq-button-primary">Create Class</button>
+                </div>
             </form>
         </div>
     </div>
 
-    <div x-show="editClass" x-cloak class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4">
-        <div class="my-auto w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl aiq-panel">
-            <div class="mb-5 flex items-center justify-between"><h2 class="text-lg font-bold">Edit Class</h2><button type="button" @click="editClass = null" class="aiq-button aiq-button-secondary" style="width:40px;min-width:40px;height:40px;min-height:40px;padding:0">✕</button></div>
+    <div x-show="editClass" x-cloak
+        class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm">
+        <div class="my-auto w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl aiq-panel">
+            <div class="flex items-start justify-between gap-4 border-b border-slate-200 bg-gradient-to-r from-indigo-50 via-white to-violet-50 px-6 py-5">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-indigo-600">Class settings</span>
+                    <h2 class="mt-1 text-xl font-black text-slate-950">Edit Class</h2>
+                    <p class="mt-1 text-sm text-slate-500">Update the class details, subject, and assigned teacher.</p>
+                </div>
+                <button type="button" @click="editClass = null" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:text-slate-950" aria-label="Close">✕</button>
+            </div>
+
             <template x-if="editClass">
-                <form method="POST" :action="'{{ url('/admin/classes') }}/' + editClass.id" class="space-y-4">
+                <form method="POST" :action="'{{ url('/admin/classes') }}/' + editClass.id" class="space-y-5 p-6">
                     @csrf
                     @method('PATCH')
-                    <input name="name" x-model="editClass.name" required maxlength="255" class="w-full rounded-xl border-slate-300 aiq-field">
-                    <select name="subject_id" x-model="editClass.subject_id" class="w-full rounded-xl border-slate-300 aiq-field">
-                        <option value="">No subject</option>
-                        @foreach($subjects as $subject)<option value="{{ $subject->id }}">{{ $subject->name }}</option>@endforeach
-                    </select>
-                    <select name="created_by" x-model="editClass.created_by" required class="w-full rounded-xl border-slate-300 aiq-field">
-                        @foreach($teachers as $teacher)<option value="{{ $teacher->id }}">{{ $teacher->fname }} {{ $teacher->lname }}</option>@endforeach
-                    </select>
-                    <button class="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white aiq-button aiq-button-primary">Save Changes</button>
+
+                    <label class="block">
+                        <span class="mb-2 block text-xs font-extrabold uppercase tracking-[0.12em] text-slate-600">Class name <span class="text-rose-500">*</span></span>
+                        <input name="name" x-model="editClass.name" required maxlength="255"
+                            class="w-full rounded-xl border-slate-300 px-4 py-3 text-sm font-semibold text-slate-900 aiq-field">
+                    </label>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <span class="mb-2 block text-xs font-extrabold uppercase tracking-[0.12em] text-slate-600">Primary subject</span>
+                            <input type="search" x-model="editSubjectSearch" placeholder="Search subjects..."
+                                class="mb-2 w-full rounded-xl border-slate-300 px-3 py-2.5 text-sm aiq-field">
+                            <select name="subject_id" x-model="editClass.subject_id" class="w-full rounded-xl border-slate-300 px-3 py-2.5 text-sm aiq-field">
+                                <option value="">No subject selected</option>
+                                @foreach($subjects as $subject)
+                                    <option value="{{ $subject->id }}"
+                                        x-show="{{ Illuminate\Support\Js::from(strtolower($subject->name)) }}.includes(editSubjectSearch.toLowerCase())">
+                                        {{ $subject->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <span class="mb-2 block text-xs font-extrabold uppercase tracking-[0.12em] text-slate-600">Assigned teacher <span class="text-rose-500">*</span></span>
+                            <input type="search" x-model="editTeacherSearch" placeholder="Search teacher name..."
+                                class="mb-2 w-full rounded-xl border-slate-300 px-3 py-2.5 text-sm aiq-field">
+                            <select name="created_by" x-model="editClass.created_by" required class="w-full rounded-xl border-slate-300 px-3 py-2.5 text-sm aiq-field">
+                                <option value="">Select a teacher</option>
+                                @foreach($teachers as $teacher)
+                                    <option value="{{ $teacher->id }}"
+                                        x-show="{{ Illuminate\Support\Js::from(strtolower(trim($teacher->fname.' '.$teacher->lname.' '.$teacher->email))) }}.includes(editTeacherSearch.toLowerCase())">
+                                        {{ trim($teacher->fname.' '.$teacher->lname) ?: $teacher->email }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+                        <button type="button" @click="editClass = null" class="rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50">Cancel</button>
+                        <button type="submit" class="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-200 transition hover:-translate-y-0.5 hover:bg-indigo-700 aiq-button aiq-button-primary">Save Changes</button>
+                    </div>
                 </form>
             </template>
         </div>

@@ -154,6 +154,7 @@
         x-data="{
         tab: '<?php echo e($errors->any() && old('role') ? 'register' : 'login'); ?>',
         registerRole: '<?php echo e(old('role', '')); ?>',
+        registerDepartmentCode: <?php echo e(Illuminate\Support\Js::from($departments->firstWhere('id', (int) old('department_id'))->code ?? '')); ?>,
         loginLoading: false,
         registerLoading: false,
         mobileAuth: false
@@ -1339,11 +1340,12 @@ unset($__errorArgs, $__bag); ?>
                                     <select
                                         id="department_id"
                                         name="department_id"
+                                        @change="registerDepartmentCode = $event.target.selectedOptions[0].dataset.code"
                                         required
                                         class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition-all focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100/60">
                                         <option value="" disabled <?php echo e(old('department_id') ? '' : 'selected'); ?>>Select your department</option>
                                         <?php $__currentLoopData = $departments; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $department): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                                            <option value="<?php echo e($department->id); ?>" <?php echo e((string) old('department_id') === (string) $department->id ? 'selected' : ''); ?>>
+                                            <option value="<?php echo e($department->id); ?>" data-code="<?php echo e($department->code); ?>" <?php echo e((string) old('department_id') === (string) $department->id ? 'selected' : ''); ?>>
                                                 <?php echo e($department->name); ?>
 
                                             </option>
@@ -1376,9 +1378,27 @@ unset($__errorArgs, $__bag); ?>
                                         x-bind:required="registerRole === 'student'"
                                         class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition-all focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100/60">
                                         <option value="" disabled <?php echo e(old('year_level') ? '' : 'selected'); ?>>Select your year level</option>
-                                        <?php $__currentLoopData = ['Grade 7','Grade 8','Grade 9','Grade 10','Grade 11','Grade 12','1st Year','2nd Year','3rd Year','4th Year','5th Year']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $yearLevel): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                                            <option value="<?php echo e($yearLevel); ?>" <?php echo e(old('year_level') === $yearLevel ? 'selected' : ''); ?>><?php echo e($yearLevel); ?></option>
-                                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                                        <template x-if="registerDepartmentCode === 'BED'">
+                                            <optgroup label="Basic Education">
+                                                <?php $__currentLoopData = ['Grade 1','Grade 2','Grade 3','Grade 4','Grade 5','Grade 6','Grade 7','Grade 8','Grade 9','Grade 10']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $yearLevel): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                                    <option value="<?php echo e($yearLevel); ?>" <?php echo e(old('year_level') === $yearLevel ? 'selected' : ''); ?>><?php echo e($yearLevel); ?></option>
+                                                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                                            </optgroup>
+                                        </template>
+                                        <template x-if="registerDepartmentCode === 'SHS'">
+                                            <optgroup label="Senior High School">
+                                                <?php $__currentLoopData = ['Grade 11','Grade 12']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $yearLevel): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                                    <option value="<?php echo e($yearLevel); ?>" <?php echo e(old('year_level') === $yearLevel ? 'selected' : ''); ?>><?php echo e($yearLevel); ?></option>
+                                                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                                            </optgroup>
+                                        </template>
+                                        <template x-if="registerDepartmentCode !== '' && registerDepartmentCode !== 'BED' && registerDepartmentCode !== 'SHS'">
+                                            <optgroup label="College Year">
+                                                <?php $__currentLoopData = ['1st Year','2nd Year','3rd Year','4th Year']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $yearLevel): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                                    <option value="<?php echo e($yearLevel); ?>" <?php echo e(old('year_level') === $yearLevel ? 'selected' : ''); ?>><?php echo e($yearLevel); ?></option>
+                                                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                                            </optgroup>
+                                        </template>
                                     </select>
 
                                     <?php $__errorArgs = ['year_level'];

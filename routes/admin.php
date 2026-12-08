@@ -42,6 +42,9 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/classes', [ClassController::class, 'index'])
             ->name('classes.index');
 
+        Route::get('/classes/export', [ClassController::class, 'exportAll'])
+            ->name('classes.export');
+
         Route::post('/classes', [ClassController::class, 'store'])
             ->name('classes.store');
 
@@ -51,7 +54,12 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('/classes/{class}', [ClassController::class, 'destroy'])
             ->name('classes.destroy');
 
+        Route::get('/classes/{class}/export', [ClassController::class, 'export'])
+            ->whereNumber('class')
+            ->name('classes.export.detail');
+
         Route::get('/classes/{class}', [ClassController::class, 'show'])
+            ->whereNumber('class')
             ->name('classes.show');
 
         // Examination monitoring and management

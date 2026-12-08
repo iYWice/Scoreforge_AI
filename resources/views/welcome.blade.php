@@ -154,6 +154,7 @@
         x-data="{
         tab: '{{ $errors->any() && old('role') ? 'register' : 'login' }}',
         registerRole: '{{ old('role', '') }}',
+        registerDepartmentCode: {{ Illuminate\Support\Js::from($departments->firstWhere('id', (int) old('department_id'))->code ?? '') }},
         loginLoading: false,
         registerLoading: false,
         mobileAuth: false
@@ -1304,11 +1305,12 @@
                                     <select
                                         id="department_id"
                                         name="department_id"
+                                        @change="registerDepartmentCode = $event.target.selectedOptions[0].dataset.code"
                                         required
                                         class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition-all focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100/60">
                                         <option value="" disabled {{ old('department_id') ? '' : 'selected' }}>Select your department</option>
                                         @foreach($departments as $department)
-                                            <option value="{{ $department->id }}" {{ (string) old('department_id') === (string) $department->id ? 'selected' : '' }}>
+                                            <option value="{{ $department->id }}" data-code="{{ $department->code }}" {{ (string) old('department_id') === (string) $department->id ? 'selected' : '' }}>
                                                 {{ $department->name }}
                                             </option>
                                         @endforeach
@@ -1333,9 +1335,27 @@
                                         x-bind:required="registerRole === 'student'"
                                         class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition-all focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100/60">
                                         <option value="" disabled {{ old('year_level') ? '' : 'selected' }}>Select your year level</option>
-                                        @foreach(['Grade 7','Grade 8','Grade 9','Grade 10','Grade 11','Grade 12','1st Year','2nd Year','3rd Year','4th Year','5th Year'] as $yearLevel)
-                                            <option value="{{ $yearLevel }}" {{ old('year_level') === $yearLevel ? 'selected' : '' }}>{{ $yearLevel }}</option>
-                                        @endforeach
+                                        <template x-if="registerDepartmentCode === 'BED'">
+                                            <optgroup label="Basic Education">
+                                                @foreach(['Grade 1','Grade 2','Grade 3','Grade 4','Grade 5','Grade 6','Grade 7','Grade 8','Grade 9','Grade 10'] as $yearLevel)
+                                                    <option value="{{ $yearLevel }}" {{ old('year_level') === $yearLevel ? 'selected' : '' }}>{{ $yearLevel }}</option>
+                                                @endforeach
+                                            </optgroup>
+                                        </template>
+                                        <template x-if="registerDepartmentCode === 'SHS'">
+                                            <optgroup label="Senior High School">
+                                                @foreach(['Grade 11','Grade 12'] as $yearLevel)
+                                                    <option value="{{ $yearLevel }}" {{ old('year_level') === $yearLevel ? 'selected' : '' }}>{{ $yearLevel }}</option>
+                                                @endforeach
+                                            </optgroup>
+                                        </template>
+                                        <template x-if="registerDepartmentCode !== '' && registerDepartmentCode !== 'BED' && registerDepartmentCode !== 'SHS'">
+                                            <optgroup label="College Year">
+                                                @foreach(['1st Year','2nd Year','3rd Year','4th Year'] as $yearLevel)
+                                                    <option value="{{ $yearLevel }}" {{ old('year_level') === $yearLevel ? 'selected' : '' }}>{{ $yearLevel }}</option>
+                                                @endforeach
+                                            </optgroup>
+                                        </template>
                                     </select>
 
                                     @error('year_level')
