@@ -22,7 +22,7 @@ it('sends and verifies a 6-digit email code', function () {
 
     $this->actingAs($user)
         ->post(route('verification.code.verify'), ['code' => $code])
-        ->assertRedirect(route('verification.code.form'))
+        ->assertRedirect()
         ->assertSessionHas('status', 'email-verified-successfully');
 
     expect($user->fresh()->hasVerifiedEmail())->toBeTrue();

@@ -202,23 +202,46 @@
                     <dd class="mt-2">
                         @if($user->email_verified_at)
                             <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">Verified</span>
+                            @if(session('status') === 'email-verified-successfully')
+                                <p class="mt-2 text-xs font-semibold text-emerald-700" role="status">✓ Email verified successfully!</p>
+                            @endif
                         @else
                             <span class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700">Not verified</span>
+
                             @if(session('status') === 'verification-code-sent')
                                 <p class="mt-2 text-xs font-semibold text-emerald-700" role="status">
                                     ✓ Verification code sent to {{ $user->email }}. It expires in 15 minutes.
                                 </p>
                             @endif
-                            <form method="POST" action="{{ route('verification.code.send') }}" class="mt-3">
+
+                            @if($errors->has('code'))
+                                <p class="mt-2 text-xs font-semibold text-rose-600" role="alert">
+                                    {{ $errors->first('code') }}
+                                </p>
+                            @endif
+
+                            <form method="POST" action="{{ route('verification.code.send') }}" class="mt-3" x-data="{ sending: false }" @submit="sending = true">
                                 @csrf
-                                <button type="submit" class="w-full rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100">
-                                    Send 6-digit code
+                                <button type="submit" x-bind:disabled="sending"
+                                    class="w-full rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-wait disabled:opacity-70">
+                                    <span x-show="!sending">Send 6-digit code</span>
+                                    <span x-show="sending">Sending code...</span>
                                 </button>
                             </form>
-                            <a href="{{ route('verification.code.form') }}"
-                                class="mt-2 block w-full rounded-xl border border-slate-300 px-3 py-2 text-center text-xs font-bold text-slate-700 transition hover:bg-slate-50">
-                                Enter verification code
-                            </a>
+
+                            <form method="POST" action="{{ route('verification.code.verify') }}" class="mt-3 space-y-2" x-data="{ verifying: false }" @submit="verifying = true">
+                                @csrf
+                                <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code"
+                                    maxlength="6" pattern="[0-9]{6}" required
+                                    placeholder="Enter 6-digit code"
+                                    value="{{ old('code') }}"
+                                    class="w-full rounded-xl border-slate-300 px-3 py-2.5 text-center font-mono text-sm font-bold tracking-[0.25em] aiq-field">
+                                <button type="submit" x-bind:disabled="verifying"
+                                    class="w-full rounded-xl bg-indigo-600 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-70">
+                                    <span x-show="!verifying">Verify email</span>
+                                    <span x-show="verifying">Verifying...</span>
+                                </button>
+                            </form>
                         @endif
                     </dd>
                 </div>

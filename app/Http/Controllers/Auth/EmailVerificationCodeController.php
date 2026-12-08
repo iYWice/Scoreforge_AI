@@ -72,8 +72,6 @@ class EmailVerificationCodeController extends Controller
             'email_verification_expires_at' => null,
         ])->save();
 
-        return redirect()
-            ->route('verification.code.form')
-            ->with('status', 'email-verified-successfully');
+        return back()->with('status', 'email-verified-successfully');
     }
 }
