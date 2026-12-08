@@ -17,6 +17,8 @@ use Illuminate\Notifications\Notifiable;
     'role',
     'student_id',
     'teacher_id',
+    'department_id',
+    'year_level',
 ])]
 #[Hidden([
     'password',

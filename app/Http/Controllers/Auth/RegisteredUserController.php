@@ -10,6 +10,7 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
@@ -28,7 +29,12 @@ class RegisteredUserController extends Controller
             'Public registration is currently disabled.'
         );
 
-        return view('auth.register');
+        return view('auth.register', [
+            'departments' => DB::table('departments')
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'code', 'name']),
+        ]);
     }
 
     /**
@@ -54,34 +60,53 @@ class RegisteredUserController extends Controller
                 'confirmed',
                 Rules\Password::min(8)->letters()->numbers(),
             ],
+            'department_id' => ['required', 'integer', 'exists:departments,id'],
+            'year_level' => ['required_if:role,student', 'nullable', 'string', 'max:50'],
         ]);
 
         $idColumn = $validated['role'] === 'teacher' ? 'teacher_id' : 'student_id';
         $accountId = $this->generateAccountId($validated['role'], $idColumn);
 
-        $user = User::create([
-            'name' => trim($validated['fname'].' '.$validated['lname']),
-            'fname' => $validated['fname'],
-            'lname' => $validated['lname'],
-            'email' => $validated['email'],
-            'role' => $validated['role'],
-            'student_id' => $validated['role'] === 'student' ? $accountId : null,
-            'teacher_id' => $validated['role'] === 'teacher' ? $accountId : null,
-            'password' => Hash::make($validated['password']),
-        ]);
+        DB::transaction(function () use ($validated, $accountId) {
+            $user = User::create([
+                'name' => trim($validated['fname'].' '.$validated['lname']),
+                'fname' => $validated['fname'],
+                'lname' => $validated['lname'],
+                'email' => $validated['email'],
+                'role' => $validated['role'],
+                'student_id' => $validated['role'] === 'student' ? $accountId : null,
+                'teacher_id' => $validated['role'] === 'teacher' ? $accountId : null,
+                'department_id' => $validated['department_id'],
+                'year_level' => $validated['role'] === 'student' ? $validated['year_level'] : null,
+                'password' => Hash::make($validated['password']),
+            ]);
 
-        event(new Registered($user));
-        Auth::login($user);
+            if ($validated['role'] === 'teacher') {
+                DB::table('department_teacher')->updateOrInsert(
+                    [
+                        'department_id' => $validated['department_id'],
+                        'teacher_id' => $user->id,
+                    ],
+                    [
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]
+                );
+            }
 
-        app(ActivityLogger::class)->log(
-            'auth.registered',
-            'User registered a new account.',
-            $user,
-            [
-                'role' => $user->role,
-                'account_id' => $accountId,
-            ]
-        );
+            event(new Registered($user));
+            Auth::login($user);
+
+            app(ActivityLogger::class)->log(
+                'auth.registered',
+                'User registered a new account.',
+                $user,
+                [
+                    'role' => $user->role,
+                    'account_id' => $accountId,
+                ]
+            );
+        });
 
         return redirect(route('dashboard', absolute: false))
             ->with('generated_account_id', $accountId);

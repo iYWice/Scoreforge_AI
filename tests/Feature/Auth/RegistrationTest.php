@@ -1,5 +1,18 @@
 <?php
 
+use Illuminate\Support\Facades\DB;
+
+function createRegistrationDepartment(): int
+{
+    return (int) DB::table('departments')->insertGetId([
+        'code' => 'TEST-'.str()->random(6),
+        'name' => 'Test Department',
+        'is_active' => true,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+}
+
 test('registration screen can be rendered', function () {
     $response = $this->get('/register');
 
@@ -7,6 +20,8 @@ test('registration screen can be rendered', function () {
 });
 
 test('new users can register', function () {
+    $departmentId = createRegistrationDepartment();
+
     $response = $this->post('/register', [
         'fname' => 'Test',
         'lname' => 'User',
@@ -15,6 +30,8 @@ test('new users can register', function () {
         'account_id' => '123456',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'department_id' => $departmentId,
+        'year_level' => '1',
     ]);
 
     $this->assertAuthenticated();
@@ -30,6 +47,8 @@ test('registration shows validation errors clearly', function () {
         'account_id' => '123456',
         'password' => 'short',
         'password_confirmation' => 'different',
+        'department_id' => '',
+        'year_level' => '',
     ]);
 
     $response->assertSessionHasErrors([
@@ -37,11 +56,15 @@ test('registration shows validation errors clearly', function () {
         'lname',
         'email',
         'password',
+        'department_id',
+        'year_level',
     ]);
     $this->assertGuest();
 });
 
 test('registration with valid data shows no errors', function () {
+    $departmentId = createRegistrationDepartment();
+
     $response = $this->from('/')->post('/register', [
         'fname' => 'Valid',
         'lname' => 'User',
@@ -50,6 +73,8 @@ test('registration with valid data shows no errors', function () {
         'account_id' => '654321',
         'password' => 'validpassword123',
         'password_confirmation' => 'validpassword123',
+        'department_id' => $departmentId,
+        'year_level' => '2',
     ]);
 
     $response->assertSessionHasNoErrors();
@@ -58,6 +83,8 @@ test('registration with valid data shows no errors', function () {
 });
 
 test('registration generates a unique numeric student account ID', function () {
+    $departmentId = createRegistrationDepartment();
+
     $response = $this->post('/register', [
         'fname' => 'Generated',
         'lname' => 'Student',
@@ -65,6 +92,8 @@ test('registration generates a unique numeric student account ID', function () {
         'role' => 'student',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'department_id' => $departmentId,
+        'year_level' => '3',
     ]);
 
     $response->assertRedirect(route('dashboard', absolute: false));
@@ -78,6 +107,8 @@ test('registration generates a unique numeric student account ID', function () {
 });
 
 test('registration ignores legacy account ID input', function () {
+    $departmentId = createRegistrationDepartment();
+
     $response = $this->post('/register', [
         'fname' => 'Legacy',
         'lname' => 'User',
@@ -86,6 +117,8 @@ test('registration ignores legacy account ID input', function () {
         'account_id' => 'ABC123',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'department_id' => $departmentId,
+        'year_level' => '4',
     ]);
 
     $response->assertRedirect(route('dashboard', absolute: false));

@@ -4,7 +4,7 @@
 @section('page-title', 'User Management')
 
 @section('content')
-<div class="space-y-6 aiq-user-management" x-data="{ createOpen: false, editUser: null, passwordUser: null }">
+<div class="space-y-6 aiq-user-management" x-data="{ createOpen: false, editUser: null, passwordUser: null, createRole: 'admin' }">
 
     <div class="flex flex-wrap items-center justify-between gap-4 aiq-panel aiq-panel-interactive p-5 sm:p-6">
         <div>
@@ -85,6 +85,8 @@
                     <th class="px-5 py-4">Account ID</th>
                     <th class="px-5 py-4">Email</th>
                     <th class="px-5 py-4">Role</th>
+                    <th class="px-5 py-4">Department</th>
+                    <th class="px-5 py-4">Year Level</th>
                     <th class="px-5 py-4">Registered</th>
                     <th class="px-5 py-4 text-right">Actions</th>
                 </tr>
@@ -110,6 +112,12 @@
                         </span>
                     </td>
                     <td class="px-5 py-4 text-slate-500">
+                        {{ $departments->firstWhere('id', $user->department_id)?->name ?? '—' }}
+                    </td>
+                    <td class="px-5 py-4 text-slate-500">
+                        {{ $user->year_level ?? '—' }}
+                    </td>
+                    <td class="px-5 py-4 text-slate-500">
                         {{ $user->created_at?->format('M d, Y h:i A') ?? '—' }}
                     </td>
                     <td class="px-5 py-4 text-right">
@@ -123,6 +131,8 @@
                                             'email' => $user->email,
                                             'role' => $user->role,
                                             'account_id' => $user->role === 'teacher' ? $user->teacher_id : $user->student_id,
+                                            'department_id' => $user->department_id,
+                                            'year_level' => $user->year_level,
                                         ]) }}"
                                 class="font-medium text-indigo-600 hover:underline aiq-button aiq-button-secondary">
                                 Edit
@@ -143,7 +153,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="6" class="px-5 py-10 text-center text-slate-500">
+                    <td colspan="8" class="px-5 py-10 text-center text-slate-500">
                         No accounts found.
                     </td>
                 </tr>
@@ -176,10 +186,24 @@
                 <input name="email" type="email" required placeholder="Email address"
                     class="w-full rounded-xl border-slate-300 aiq-field">
 
-                <select name="role" required class="w-full rounded-xl border-slate-300 aiq-field">
+                <select name="role" x-model="createRole" required class="w-full rounded-xl border-slate-300 aiq-field">
                     <option value="admin">Admin</option>
                     <option value="teacher">Teacher</option>
                     <option value="student">Student</option>
+                </select>
+
+                <select name="department_id" x-bind:required="createRole !== 'admin'" x-show="createRole !== 'admin'" class="w-full rounded-xl border-slate-300 aiq-field">
+                    <option value="">Select department</option>
+                    @foreach($departments as $department)
+                        <option value="{{ $department->id }}">{{ $department->name }}</option>
+                    @endforeach
+                </select>
+
+                <select name="year_level" x-bind:required="createRole === 'student'" x-show="createRole === 'student'" class="w-full rounded-xl border-slate-300 aiq-field">
+                    <option value="">Select year level</option>
+                    @foreach(['Grade 7','Grade 8','Grade 9','Grade 10','Grade 11','Grade 12','1st Year','2nd Year','3rd Year','4th Year','5th Year'] as $yearLevel)
+                        <option value="{{ $yearLevel }}">{{ $yearLevel }}</option>
+                    @endforeach
                 </select>
 
                 <input name="account_id" maxlength="50"
@@ -228,6 +252,24 @@
                         class="w-full rounded-xl border-slate-300 aiq-field">
                         <option value="teacher">Teacher</option>
                         <option value="student">Student</option>
+                    </select>
+
+                    <select name="department_id" x-model="editUser.department_id" required
+                        class="w-full rounded-xl border-slate-300 aiq-field">
+                        <option value="">Select department</option>
+                        @foreach($departments as $department)
+                            <option value="{{ $department->id }}">{{ $department->name }}</option>
+                        @endforeach
+                    </select>
+
+                    <select name="year_level" x-model="editUser.year_level"
+                        x-bind:required="editUser.role === 'student'"
+                        x-show="editUser.role === 'student'"
+                        class="w-full rounded-xl border-slate-300 aiq-field">
+                        <option value="">Select year level</option>
+                        @foreach(['Grade 7','Grade 8','Grade 9','Grade 10','Grade 11','Grade 12','1st Year','2nd Year','3rd Year','4th Year','5th Year'] as $yearLevel)
+                            <option value="{{ $yearLevel }}">{{ $yearLevel }}</option>
+                        @endforeach
                     </select>
 
                     <input name="account_id" x-model="editUser.account_id" required maxlength="50"

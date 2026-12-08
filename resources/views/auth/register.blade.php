@@ -23,7 +23,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('register') }}" class="space-y-5">
+        <form method="POST" action="{{ route('register') }}" class="space-y-5" x-data="{ role: @js(old('role', '')) }">
             @csrf
 
             {{-- NAME GRID --}}
@@ -89,6 +89,7 @@
                 <select 
                     id="role" 
                     name="role" 
+                    x-model="role"
                     required 
                     class="block mt-1.5 w-full px-4 py-2.5 border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 rounded-lg shadow-sm transition duration-150 ease-in-out"
                 >
@@ -103,6 +104,42 @@
                     </option>
                 </select>
                 <x-input-error :messages="$errors->get('role')" class="mt-1.5" />
+            </div>
+
+            {{-- DEPARTMENT --}}
+            <div>
+                <x-input-label for="department_id" :value="__('Department')" class="font-medium" />
+                <select
+                    id="department_id"
+                    name="department_id"
+                    required
+                    class="block mt-1.5 w-full px-4 py-2.5 border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 rounded-lg shadow-sm transition duration-150 ease-in-out"
+                >
+                    <option value="" disabled {{ old('department_id') ? '' : 'selected' }}>Choose a department...</option>
+                    @foreach($departments as $department)
+                        <option value="{{ $department->id }}" {{ (string) old('department_id') === (string) $department->id ? 'selected' : '' }}>
+                            {{ $department->name }}
+                        </option>
+                    @endforeach
+                </select>
+                <x-input-error :messages="$errors->get('department_id')" class="mt-1.5" />
+            </div>
+
+            {{-- YEAR LEVEL --}}
+            <div x-show="role === 'student'" x-cloak>
+                <x-input-label for="year_level" :value="__('Year Level')" class="font-medium" />
+                <select
+                    id="year_level"
+                    name="year_level"
+                    x-bind:required="role === 'student'"
+                    class="block mt-1.5 w-full px-4 py-2.5 border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 rounded-lg shadow-sm transition duration-150 ease-in-out"
+                >
+                    <option value="" disabled {{ old('year_level') ? '' : 'selected' }}>Choose a year level...</option>
+                    @foreach(['Grade 7','Grade 8','Grade 9','Grade 10','Grade 11','Grade 12','1st Year','2nd Year','3rd Year','4th Year','5th Year'] as $yearLevel)
+                        <option value="{{ $yearLevel }}" {{ old('year_level') === $yearLevel ? 'selected' : '' }}>{{ $yearLevel }}</option>
+                    @endforeach
+                </select>
+                <x-input-error :messages="$errors->get('year_level')" class="mt-1.5" />
             </div>
 
             {{-- PASSWORD --}}

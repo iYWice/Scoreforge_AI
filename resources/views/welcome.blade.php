@@ -1293,6 +1293,57 @@
                                 </div>
 
 
+                                {{-- Department --}}
+                                <div>
+                                    <label
+                                        for="department_id"
+                                        class="mb-2 block text-[9px] font-extrabold uppercase tracking-[0.15em] text-slate-500">
+                                        Department
+                                    </label>
+
+                                    <select
+                                        id="department_id"
+                                        name="department_id"
+                                        required
+                                        class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition-all focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100/60">
+                                        <option value="" disabled {{ old('department_id') ? '' : 'selected' }}>Select your department</option>
+                                        @foreach($departments as $department)
+                                            <option value="{{ $department->id }}" {{ (string) old('department_id') === (string) $department->id ? 'selected' : '' }}>
+                                                {{ $department->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+
+                                    @error('department_id')
+                                        <p class="mt-1 text-[10px] font-semibold text-rose-600">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                {{-- Year Level --}}
+                                <div x-show="registerRole === 'student'" x-cloak>
+                                    <label
+                                        for="year_level"
+                                        class="mb-2 block text-[9px] font-extrabold uppercase tracking-[0.15em] text-slate-500">
+                                        Year Level
+                                    </label>
+
+                                    <select
+                                        id="year_level"
+                                        name="year_level"
+                                        x-bind:required="registerRole === 'student'"
+                                        class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition-all focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100/60">
+                                        <option value="" disabled {{ old('year_level') ? '' : 'selected' }}>Select your year level</option>
+                                        @foreach(['Grade 7','Grade 8','Grade 9','Grade 10','Grade 11','Grade 12','1st Year','2nd Year','3rd Year','4th Year','5th Year'] as $yearLevel)
+                                            <option value="{{ $yearLevel }}" {{ old('year_level') === $yearLevel ? 'selected' : '' }}>{{ $yearLevel }}</option>
+                                        @endforeach
+                                    </select>
+
+                                    @error('year_level')
+                                        <p class="mt-1 text-[10px] font-semibold text-rose-600">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+
                                 {{-- Account ID is generated automatically after registration --}}
                                 <div>
                                     <div class="rounded-xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-700">

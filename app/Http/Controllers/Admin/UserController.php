@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -37,7 +38,12 @@ class UserController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('admin.users.index', compact('users'));
+        $departments = DB::table('departments')
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'code', 'name']);
+
+        return view('admin.users.index', compact('users', 'departments'));
     }
 
     public function store(Request $request)
@@ -48,12 +54,18 @@ class UserController extends Controller
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'role' => ['required', Rule::in(['admin', 'teacher', 'student'])],
             'account_id' => ['nullable', 'string', 'max:50'],
+            'department_id' => ['required_unless:role,admin', 'nullable', 'integer', 'exists:departments,id'],
+            'year_level' => ['required_if:role,student', 'nullable', 'string', 'max:50'],
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
+
+        $data['name'] = trim($data['fname'].' '.$data['lname']);
 
         if ($data['role'] === 'admin') {
             $data['student_id'] = null;
             $data['teacher_id'] = null;
+            $data['department_id'] = null;
+            $data['year_level'] = null;
             unset($data['account_id']);
         } else {
             if (! filled($data['account_id'] ?? null)) {
@@ -74,11 +86,25 @@ class UserController extends Controller
 
             $data[$idColumn] = $data['account_id'];
             unset($data['account_id']);
+
+            if ($data['role'] === 'student') {
+                $data['teacher_id'] = null;
+            } else {
+                $data['student_id'] = null;
+                $data['year_level'] = null;
+            }
         }
 
         $data['password'] = Hash::make($data['password']);
 
         $user = User::create($data);
+
+        if ($user->role === 'teacher') {
+            DB::table('department_teacher')->updateOrInsert(
+                ['department_id' => $user->department_id, 'teacher_id' => $user->id],
+                ['created_at' => now(), 'updated_at' => now()]
+            );
+        }
 
         app(ActivityLogger::class)->log(
             'user.created',
@@ -114,6 +140,8 @@ class UserController extends Controller
             ],
             'role' => ['required', Rule::in(['teacher', 'student'])],
             'account_id' => ['required', 'string', 'max:50'],
+            'department_id' => ['required', 'integer', 'exists:departments,id'],
+            'year_level' => ['required_if:role,student', 'nullable', 'string', 'max:50'],
         ]);
 
         $idColumn = $data['role'] === 'teacher' ? 'teacher_id' : 'student_id';
@@ -133,6 +161,7 @@ class UserController extends Controller
 
         if ($data['role'] === 'teacher') {
             $data['student_id'] = null;
+            $data['year_level'] = null;
         } else {
             $data['teacher_id'] = null;
         }
@@ -142,6 +171,16 @@ class UserController extends Controller
         );
 
         $user->update($data);
+
+        if ($user->role === 'teacher') {
+            DB::table('department_teacher')->where('teacher_id', $user->id)->delete();
+            DB::table('department_teacher')->updateOrInsert(
+                ['department_id' => $user->department_id, 'teacher_id' => $user->id],
+                ['created_at' => now(), 'updated_at' => now()]
+            );
+        } else {
+            DB::table('department_teacher')->where('teacher_id', $user->id)->delete();
+        }
 
         app(ActivityLogger::class)->log(
             'user.updated',

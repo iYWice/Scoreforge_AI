@@ -197,6 +197,13 @@ it('allows an admin to create teacher and student accounts', function () {
         'fname' => 'Primary',
         'lname' => 'Admin',
     ]);
+    $departmentId = DB::table('departments')->insertGetId([
+        'code' => 'TEST-DEPT',
+        'name' => 'Test Department',
+        'is_active' => true,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
 
     $this->actingAs($admin)
         ->post(route('admin.users.store'), [
@@ -205,6 +212,7 @@ it('allows an admin to create teacher and student accounts', function () {
             'email' => 'test-teacher@example.com',
             'role' => 'teacher',
             'account_id' => 'TCH-2001',
+            'department_id' => $departmentId,
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
         ])
@@ -218,6 +226,8 @@ it('allows an admin to create teacher and student accounts', function () {
             'email' => 'test-student@example.com',
             'role' => 'student',
             'account_id' => 'STU-2001',
+            'department_id' => $departmentId,
+            'year_level' => '1st Year',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
         ])

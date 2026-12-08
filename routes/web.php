@@ -4,10 +4,16 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Student\ExamAttemptController;
 use App\Http\Controllers\Teacher\ClassSubjectController;
 use App\Http\Controllers\Teacher\DashboardController;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
+    $departments = DB::table('departments')
+        ->where('is_active', true)
+        ->orderBy('name')
+        ->get(['id', 'code', 'name']);
+
+    return view('welcome', compact('departments'));
 });
 
 Route::get('/dashboard', function () {
