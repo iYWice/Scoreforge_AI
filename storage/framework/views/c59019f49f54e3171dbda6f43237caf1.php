@@ -451,7 +451,8 @@ $examStatus = strtolower($exam->status ?? 'draft');
                         lg:grid-cols-4">
 
 
-                <div class="border-r border-slate-200 pr-5">
+                <div class="border-r border-slate-200 pr-5 transition-all duration-300
+                            hover:-translate-y-1 hover:text-indigo-600">
 
                     <p class="text-[9px] font-extrabold uppercase
                               tracking-[0.18em] text-slate-400">
@@ -459,7 +460,8 @@ $examStatus = strtolower($exam->status ?? 'draft');
                     </p>
 
                     <p class="mt-2 text-4xl font-black
-                              tracking-[-0.06em] text-slate-950">
+                              tracking-[-0.06em] text-slate-950
+                              transition-colors duration-300 group-hover:text-indigo-600">
                         <?php echo e($analytics['total_students']); ?>
 
                     </p>

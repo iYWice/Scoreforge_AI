@@ -4,13 +4,13 @@ namespace App\Services;
 
 use App\Models\ExamAttempt;
 use App\Models\Prediction;
-use App\Services\GeminiService;
 
 class PerformancePredictionService
 {
     public function __construct(
         private readonly GeminiService $geminiService
     ) {}
+
     public function predict(int $studentId): Prediction
     {
         $attempts = ExamAttempt::with('exam.subject')
@@ -130,24 +130,27 @@ class PerformancePredictionService
         $predictionData = [
             'completed_exams' => $attempts->count(),
             'score_percentages' => $percentages
-                ->map(fn($score) => round((float) $score, 2))
+                ->map(fn ($score) => round((float) $score, 2))
                 ->values()
                 ->all(),
             'overall_average' => round($average, 2),
             'recent_average' => round($recentAverage, 2),
             'trend_adjustment' => round($trendAdjustment, 2),
+            'authoritative_predicted_score' => round($predictedScore, 2),
+            'authoritative_predicted_level' => $predictedLevel,
+            'authoritative_risk_level' => $riskLevel,
+            'authoritative_confidence_level' => $confidence,
         ];
 
         try {
             $prompt = 'You are assisting with student performance forecasting. '
-                . 'Use only the supplied examination percentages and summary statistics. '
-                . 'Do not infer causes or use information not supplied. '
-                . 'Return only JSON with these keys: predicted_score (number 0-100), '
-                . 'predicted_level (Excellent, Very Good, Good, Needs Improvement, or At Risk), '
-                . 'risk_level (Low, Moderate, or High), '
-                . 'confidence_level (Low, Moderate, or High), and reason (brief evidence-based text). '
-                . 'Treat this as an estimate based on limited examination history. '
-                . 'Data: ' . json_encode($predictionData, JSON_PRETTY_PRINT);
+                .'Use only the supplied examination percentages and summary statistics. '
+                .'Do not infer causes or use information not supplied. '
+                .'Do not calculate or change any predicted value. '
+                .'Write a brief evidence-based reason using the authoritative values supplied. '
+                .'Return only JSON with exactly this key: reason (brief evidence-based text). '
+                .'Treat this as an estimate based on limited examination history. '
+                .'Data: '.json_encode($predictionData, JSON_PRETTY_PRINT);
 
             $rawPrediction = trim($this->geminiService->generate($prompt));
             $rawPrediction = preg_replace('/^```(?:json)?\s*/i', '', $rawPrediction);
@@ -155,34 +158,16 @@ class PerformancePredictionService
 
             $aiPrediction = json_decode($rawPrediction, true);
 
-            $validLevels = [
-                'Excellent',
-                'Very Good',
-                'Good',
-                'Needs Improvement',
-                'At Risk',
-            ];
-
             if (
-                is_array($aiPrediction) &&
-                is_numeric($aiPrediction['predicted_score'] ?? null) &&
-                in_array($aiPrediction['predicted_level'] ?? null, $validLevels, true) &&
-                in_array($aiPrediction['risk_level'] ?? null, ['Low', 'Moderate', 'High'], true) &&
-                in_array($aiPrediction['confidence_level'] ?? null, ['Low', 'Moderate', 'High'], true) &&
-                is_string($aiPrediction['reason'] ?? null)
+                is_array($aiPrediction)
+                && is_string($aiPrediction['reason'] ?? null)
+                && trim($aiPrediction['reason']) !== ''
             ) {
-                $predictedScore = max(
-                    0,
-                    min(100, (float) $aiPrediction['predicted_score'])
-                );
-                $predictedLevel = $aiPrediction['predicted_level'];
-                $riskLevel = $aiPrediction['risk_level'];
-                $confidence = $aiPrediction['confidence_level'];
-                $reason = mb_substr($aiPrediction['reason'], 0, 1000);
+                $reason = mb_substr(trim($aiPrediction['reason']), 0, 1000);
             }
         } catch (\Throwable $exception) {
             report($exception);
-            // Keep the existing score-based prediction if Gemini is unavailable.
+            // Keep the existing score-based prediction and reason if Gemini is unavailable.
         }
 
         /*
@@ -191,27 +176,26 @@ class PerformancePredictionService
         |--------------------------------------------------------------------------
         */
         $predictionType = match (true) {
-    $predictedScore >= 90 => 'high achiever',
-    $riskLevel === 'High' || $riskLevel === 'Moderate' => 'at risk',
-    default => 'on track',
-};
+            $predictedScore >= 90 => 'high achiever',
+            $riskLevel === 'High' || $riskLevel === 'Moderate' => 'at risk',
+            default => 'on track',
+        };
 
-return Prediction::updateOrCreate(
-    [
-        'student_id' => $studentId,
-        'subject_id' => null,
-    ],
-    [
-        'prediction_type' => $predictionType,
-        'predicted_score' => round($predictedScore, 2),
-        'predicted_level' => $predictedLevel,
-        'risk_level' => $riskLevel,
-        'confidence_level' => $confidence,
-        'reason' => $reason,
-    ]
-);
+        return Prediction::updateOrCreate(
+            [
+                'student_id' => $studentId,
+                'subject_id' => null,
+            ],
+            [
+                'prediction_type' => $predictionType,
+                'predicted_score' => round($predictedScore, 2),
+                'predicted_level' => $predictedLevel,
+                'risk_level' => $riskLevel,
+                'confidence_level' => $confidence,
+                'reason' => $reason,
+            ]
+        );
     }
-
 
     private function performanceLevel(
         float $score
@@ -236,7 +220,6 @@ return Prediction::updateOrCreate(
         return 'At Risk';
     }
 
-
     private function riskLevel(
         float $score
     ): string {
@@ -252,7 +235,6 @@ return Prediction::updateOrCreate(
         return 'Low';
     }
 
-
     private function confidenceLevel(
         int $attemptCount
     ): string {
@@ -267,7 +249,6 @@ return Prediction::updateOrCreate(
 
         return 'Low';
     }
-
 
     private function buildReason(
         float $average,
