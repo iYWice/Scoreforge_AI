@@ -199,11 +199,20 @@
                 @endif
                 <div>
                     <dt class="text-[9px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Email Verification</dt>
-                    <dd class="mt-1">
+                    <dd class="mt-2">
                         @if($user->email_verified_at)
                             <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">Verified</span>
                         @else
                             <span class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700">Not verified</span>
+                            @if(session('status') === 'verification-link-sent')
+                                <p class="mt-2 text-xs font-semibold text-emerald-700">A verification link was sent to {{ $user->email }}.</p>
+                            @endif
+                            <form method="POST" action="{{ route('verification.send') }}" class="mt-3">
+                                @csrf
+                                <button type="submit" class="w-full rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100">
+                                    Send verification email
+                                </button>
+                            </form>
                         @endif
                     </dd>
                 </div>
