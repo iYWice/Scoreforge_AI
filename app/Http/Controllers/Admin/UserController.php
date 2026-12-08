@@ -59,8 +59,6 @@ class UserController extends Controller
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
 
-        $data['name'] = trim($data['fname'].' '.$data['lname']);
-
         if ($data['role'] === 'admin') {
             $data['student_id'] = null;
             $data['teacher_id'] = null;

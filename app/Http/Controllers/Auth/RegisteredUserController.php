@@ -69,7 +69,6 @@ class RegisteredUserController extends Controller
 
         DB::transaction(function () use ($validated, $accountId) {
             $user = User::create([
-                'name' => trim($validated['fname'].' '.$validated['lname']),
                 'fname' => $validated['fname'],
                 'lname' => $validated['lname'],
                 'email' => $validated['email'],

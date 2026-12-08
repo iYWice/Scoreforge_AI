@@ -44,14 +44,6 @@ class ProfileController extends Controller
         $user = $request->user();
         $data = $request->validated();
 
-        if (! empty($data['name']) && empty($data['fname'])) {
-            $legacyParts = preg_split('/\s+/', trim($data['name']), 2) ?: [];
-            $data['fname'] = $legacyParts[0] ?? '';
-            $data['lname'] = $legacyParts[1] ?? '';
-        }
-
-        $data['name'] = trim(($data['fname'] ?? '').' '.($data['lname'] ?? ''));
-
         if ($user->role !== 'student') {
             $data['year_level'] = null;
         }
