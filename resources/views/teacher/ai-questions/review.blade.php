@@ -32,6 +32,7 @@
         box-shadow: 3px 4px 0 #33253f;
     }
     .review-alert { background: #e9f4e4 !important; color: #315b39 !important; }
+    .review-error { background: #fee2e2 !important; color: #991b1b !important; }
     .review-notice { background: #f3eaff !important; color: #4d328d !important; }
     .review-action-bar {
         border: 1.5px solid #33253f !important; border-radius: 13px !important;
@@ -91,6 +92,17 @@
             {{ session('success') }}
         </div>
         @endif
+
+        @if($errors->any())
+        <div class="aiq-alert review-alert review-error mt-5 rounded-xl border px-4 py-3 text-sm font-medium" role="alert">
+            <p>Please fix the following before continuing:</p>
+            <ul class="mt-2 list-inside list-disc">
+                @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+        @endif
     </div>
 
     @if($session->status === 'used')
@@ -106,6 +118,9 @@
         <div class="aiq-action-bar review-action-bar mb-5 flex flex-col gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
             <p class="text-sm text-indigo-950">
                 Select questions to save or add to <strong>{{ $exam->title }}</strong>.
+                <span class="mt-1 block text-xs font-medium">
+                    {{ $remainingQuestionSlots }} question {{ $remainingQuestionSlots === 1 ? 'slot' : 'slots' }} remain in this exam.
+                </span>
             </p>
 
             <div class="flex flex-wrap gap-2">

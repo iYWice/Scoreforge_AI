@@ -143,8 +143,15 @@ class AIQuestionBuilderController extends Controller
         );
 
         $exam->load('subject');
+        $remainingQuestionSlots = max(
+            0,
+            (int) $exam->total_items - $exam->questions()->count()
+        );
 
-        return view('teacher.ai-questions.review', compact('exam', 'session'));
+        return view(
+            'teacher.ai-questions.review',
+            compact('exam', 'session', 'remainingQuestionSlots')
+        );
     }
 
     /**
