@@ -93,6 +93,12 @@
         </div>
         @endif
 
+        @if(session('info'))
+        <div class="aiq-alert review-notice mt-5 rounded-xl border px-4 py-3 text-sm font-medium" role="status">
+            {{ session('info') }}
+        </div>
+        @endif
+
         @if($errors->any())
         <div class="aiq-alert review-alert review-error mt-5 rounded-xl border px-4 py-3 text-sm font-medium" role="alert">
             <p>Please fix the following before continuing:</p>

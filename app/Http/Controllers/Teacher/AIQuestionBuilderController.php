@@ -34,8 +34,15 @@ class AIQuestionBuilderController extends Controller
         );
 
         $exam->load('subject');
+        $remainingQuestionSlots = max(
+            0,
+            (int) $exam->total_items - $exam->questions()->count()
+        );
 
-        return view('teacher.ai-questions.create', compact('exam'));
+        return view(
+            'teacher.ai-questions.create',
+            compact('exam', 'remainingQuestionSlots')
+        );
     }
 
     /**
@@ -65,6 +72,15 @@ class AIQuestionBuilderController extends Controller
             'difficulty' => ['nullable', 'in:easy,medium,hard'],
         ]);
 
+        $requestedQuestionCount = (int) $validated['question_count'];
+        $remainingQuestionSlots = max(
+            0,
+            (int) $exam->total_items - $exam->questions()->count()
+        );
+        $questionCountToGenerate = $remainingQuestionSlots > 0
+            ? min($requestedQuestionCount, $remainingQuestionSlots)
+            : $requestedQuestionCount;
+
         $uploadedFile = $request->file('source_file');
         $storedPath = $uploadedFile->store('question-builder', 'local');
 
@@ -82,7 +98,7 @@ class AIQuestionBuilderController extends Controller
 
             $questions = $geminiService->generateQuestions(
                 $sourceText,
-                (int) $validated['question_count'],
+                $questionCountToGenerate,
                 $validated['question_types'],
                 $validated['difficulty'] ?? null
             );
@@ -110,10 +126,19 @@ class AIQuestionBuilderController extends Controller
                 ]
             );
 
-            return redirect()->route('teacher.ai-questions.review', [
+            $redirect = redirect()->route('teacher.ai-questions.review', [
                 'exam' => $exam,
                 'session' => $session,
             ]);
+
+            if ($questionCountToGenerate < $requestedQuestionCount) {
+                $redirect->with(
+                    'info',
+                    "Question count was adjusted to {$questionCountToGenerate} to match this exam's remaining slots."
+                );
+            }
+
+            return $redirect;
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($storedPath);
 

@@ -48,6 +48,29 @@ function createAiQuestionBuilderTestSession(User $teacher, Exam $exam): Question
     ]);
 }
 
+it('limits the question count to the exam slots that are still open', function () {
+    $teacher = User::factory()->create(['role' => 'teacher']);
+    $exam = createAiQuestionBuilderTestExam($teacher, totalItems: 4);
+
+    foreach (range(1, 2) as $number) {
+        Question::create([
+            'exam_id' => $exam->id,
+            'question_type' => 'identification',
+            'question_text' => "Existing question {$number}",
+            'correct_answer' => 'Answer',
+            'points' => 1,
+        ]);
+    }
+
+    $this->actingAs($teacher)
+        ->get(route('teacher.ai-questions.create', $exam))
+        ->assertSuccessful()
+        ->assertViewHas('remainingQuestionSlots', 2)
+        ->assertSee('max="2"', false)
+        ->assertSee('value="2"', false)
+        ->assertSee('Generation is limited to the 2 question slots remaining in this exam.');
+});
+
 it('adds a selected generated question and its choices to the exam', function () {
     $teacher = User::factory()->create(['role' => 'teacher']);
     $exam = createAiQuestionBuilderTestExam($teacher);
