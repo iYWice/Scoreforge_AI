@@ -169,7 +169,7 @@
                     </div>
                 </div>
 
-                <div class="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                <!-- <div class="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
                     @if((int) $class->created_by === (int) auth()->id())
                         <button
                             type="button"
@@ -186,7 +186,7 @@
                         class="inline-flex min-h-9 items-center justify-center rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700">
                         Open class <span aria-hidden="true" class="ml-1">→</span>
                     </a>
-                </div>
+                </div> -->
 
                 @if((int) $class->created_by === (int) auth()->id())
                     <form
