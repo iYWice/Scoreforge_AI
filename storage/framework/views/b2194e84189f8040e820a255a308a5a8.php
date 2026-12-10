@@ -140,7 +140,6 @@
             <?php $__currentLoopData = $classes; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $class): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
 
             <div
-                x-data="{ editOpen: false }"
                 class="class-index-card group rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md aiq-panel aiq-panel-interactive">
                 <div class="flex items-start justify-between gap-4">
                     <div>
@@ -173,56 +172,13 @@
                 </div>
 
                 <div class="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                    <?php if((int) $class->created_by === (int) auth()->id()): ?>
-                        <button
-                            type="button"
-                            @click="editOpen = !editOpen"
-                            :aria-expanded="editOpen.toString()"
-                            class="inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">
-                            <span x-text="editOpen ? 'Cancel' : 'Edit class'"></span>
-                        </button>
-                    <?php else: ?>
-                        <span class="text-xs font-medium text-slate-400">Assigned section</span>
-                    <?php endif; ?>
+                    <span class="text-xs font-medium text-slate-400">Assigned section</span>
                     <a
                         href="<?php echo e(route('teacher.classes.show', $class)); ?>"
                         class="inline-flex min-h-9 items-center justify-center rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700">
                         Open class <span aria-hidden="true" class="ml-1">→</span>
                     </a>
                 </div>
-
-                <?php if((int) $class->created_by === (int) auth()->id()): ?>
-                    <form
-                        x-show="editOpen"
-                        x-cloak
-                        x-transition
-                        method="POST"
-                        action="<?php echo e(route('teacher.classes.update', $class)); ?>"
-                        class="mt-4 space-y-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4">
-                        <?php echo csrf_field(); ?>
-                        <?php echo method_field('PATCH'); ?>
-
-                        <label for="class-name-<?php echo e($class->id); ?>" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
-                            Class name
-                        </label>
-                        <input
-                            id="class-name-<?php echo e($class->id); ?>"
-                            name="name"
-                            type="text"
-                            value="<?php echo e(old('name', $class->name)); ?>"
-                            required
-                            maxlength="255"
-                            class="w-full rounded-lg border-slate-300 text-sm focus:border-indigo-500 focus:ring-indigo-500 aiq-field">
-
-                        <div class="flex justify-end">
-                            <button
-                                type="submit"
-                                class="inline-flex min-h-9 items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700">
-                                Save class
-                            </button>
-                        </div>
-                    </form>
-                <?php endif; ?>
             </div>
 
             <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
