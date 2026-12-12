@@ -97,7 +97,9 @@ class DashboardController extends Controller
         ];
 
         if ($format === 'pdf') {
-            $html = view('reports.system', compact('stats', 'filters', 'analytics'))->render();
+            $charts = $this->analyticsCharts($filters, $this->departmentComparisons($filters));
+            $reportCharts = $this->chartReportData($charts);
+            $html = view('reports.system', compact('stats', 'filters', 'analytics', 'reportCharts'))->render();
             $options = new Options;
             $options->set('isRemoteEnabled', false);
             $dompdf = new Dompdf($options);
@@ -107,7 +109,7 @@ class DashboardController extends Controller
 
             return response($dompdf->output(), 200, [
                 'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="admin-system-summary-'.now()->format('Ymd-His').'.pdf"',
+                'Content-Disposition' => 'inline; filename="admin-analytics-'.now()->format('Ymd-His').'.pdf"',
             ]);
         }
 
@@ -325,6 +327,74 @@ class DashboardController extends Controller
             'distribution' => $scoreDistribution,
             'trend' => $monthlyTrend,
         ];
+    }
+
+    /** @param array<string, array<string, array<int, string|int|float>>> $charts
+     * @return array<int, array{title: string, description: string, labels: array<int, string>, datasets: array<int, array{label: string, values: array<int, int|float>, unit: string}>, rows: array<int, array{category: string, metric: string, value: int|float, unit: string}>}>
+     */
+    private function chartReportData(array $charts): array
+    {
+        $reportCharts = [
+            [
+                'title' => 'Average score by department',
+                'description' => 'Normalized score averages across all departments.',
+                'labels' => $charts['departments']['labels'],
+                'datasets' => [['label' => 'Average score', 'values' => $charts['departments']['averages'], 'unit' => '%']],
+            ],
+            [
+                'title' => 'Students and attempts by department',
+                'description' => 'Unique students and completed attempts for each department.',
+                'labels' => $charts['departments']['labels'],
+                'datasets' => [
+                    ['label' => 'Students', 'values' => $charts['departments']['students'], 'unit' => ''],
+                    ['label' => 'Completed attempts', 'values' => $charts['departments']['attempts'], 'unit' => ''],
+                ],
+            ],
+            [
+                'title' => 'Average score by class',
+                'description' => 'Top 12 classes by average score in the selected scope.',
+                'labels' => $charts['classes']['labels'],
+                'datasets' => [['label' => 'Average score', 'values' => $charts['classes']['averages'], 'unit' => '%']],
+            ],
+            [
+                'title' => 'Average score by subject',
+                'description' => 'Subject averages within the selected scope.',
+                'labels' => $charts['subjects']['labels'],
+                'datasets' => [['label' => 'Average score', 'values' => $charts['subjects']['averages'], 'unit' => '%']],
+            ],
+            [
+                'title' => 'Score distribution',
+                'description' => 'Completed attempts in each score band.',
+                'labels' => $charts['distribution']['labels'],
+                'datasets' => [['label' => 'Completed attempts', 'values' => $charts['distribution']['values'], 'unit' => '']],
+            ],
+            [
+                'title' => 'Monthly score trend',
+                'description' => 'Average normalized score for each submission month.',
+                'labels' => $charts['trend']['labels'],
+                'datasets' => [['label' => 'Average score', 'values' => $charts['trend']['averages'], 'unit' => '%']],
+            ],
+        ];
+
+        foreach ($reportCharts as &$chart) {
+            $chart['rows'] = [];
+
+            foreach ($chart['datasets'] as $dataset) {
+                foreach ($chart['labels'] as $index => $label) {
+                    if (array_key_exists($index, $dataset['values'])) {
+                        $chart['rows'][] = [
+                            'category' => $label,
+                            'metric' => $dataset['label'],
+                            'value' => $dataset['values'][$index],
+                            'unit' => $dataset['unit'],
+                        ];
+                    }
+                }
+            }
+        }
+        unset($chart);
+
+        return $reportCharts;
     }
 
     private function scoreDistribution(array $filters): array

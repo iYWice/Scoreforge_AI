@@ -207,7 +207,7 @@ class ClassController extends Controller
 
             $dompdf = new Dompdf($options);
             $dompdf->loadHtml($html);
-            $dompdf->setPaper('A4', 'landscape');
+            $dompdf->setPaper('A4', 'portrait');
             $dompdf->render();
 
             return response($dompdf->output(), 200, [

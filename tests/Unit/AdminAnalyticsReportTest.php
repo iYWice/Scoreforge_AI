@@ -21,6 +21,15 @@ it('renders the system analytics PDF template with filtered analytics', function
             'date_from' => '2026-04-01',
         ],
         'analytics' => $analytics,
+        'reportCharts' => [[
+            'title' => 'Average score by department',
+            'description' => 'Normalized score averages across all departments.',
+            'labels' => ['Science Department', 'Arts Department'],
+            'rows' => [
+                ['category' => 'Science Department', 'metric' => 'Average score', 'value' => 90, 'unit' => '%'],
+                ['category' => 'Arts Department', 'metric' => 'Average score', 'value' => 61, 'unit' => '%'],
+            ],
+        ]],
     ])->render();
 
     expect($html)
@@ -28,7 +37,14 @@ it('renders the system analytics PDF template with filtered analytics', function
         ->toContain('Applied Filters')
         ->toContain('Department')
         ->toContain('Analytics Overview')
-        ->toContain('75.50%');
+        ->toContain('75.50%')
+        ->toContain('Chart Data Summary')
+        ->toContain('Average score by department')
+        ->toContain('Science Department')
+        ->toContain('Average score')
+        ->toContain('90.0%')
+        ->not->toContain('<button')
+        ->not->toContain('<input');
 });
 
 it('renders useful values when filtered analytics are empty', function () {

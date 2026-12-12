@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Smalot\PdfParser\Parser;
 
 function createAnalyticsDepartment(string $code, string $name): int
 {
@@ -172,10 +173,26 @@ it('validates analytics filters and exports only matching student scores', funct
             'date_to' => '2026-04-04',
         ]))
         ->assertSuccessful()
-        ->assertHeader('content-type', 'application/pdf');
+        ->assertHeader('content-type', 'application/pdf')
+        ->assertHeader('content-disposition');
+
+    expect($pdfResponse->headers->get('content-disposition'))
+        ->toStartWith('inline; filename="admin-analytics-');
 
     expect($pdfResponse->getContent())
         ->toStartWith('%PDF-');
+
+    $pdfText = (new Parser)->parseContent($pdfResponse->getContent())->getText();
+
+    expect($pdfText)
+        ->toContain('Average score by department')
+        ->toContain('Engineering Department')
+        ->toContain('Students and attempts by department')
+        ->toContain('Engineering 10')
+        ->toContain('Average score by class')
+        ->toContain('Average score by subject')
+        ->toContain('Below 50%')
+        ->toContain('Monthly score trend');
 });
 
 it('keeps analytics separate from the admin overview and shows empty chart states', function () {

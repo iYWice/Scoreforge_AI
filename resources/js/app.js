@@ -3,6 +3,7 @@ import './bootstrap';
 import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse';
 import Chart from 'chart.js/auto';
+import { strToU8, zipSync } from 'fflate';
 
 window.Chart = Chart;
 
@@ -49,6 +50,19 @@ function enhanceSystemTables() {
         container?.insertBefore(toolbar, table);
 
         const headers = Array.from(thead.rows[0]?.cells || []);
+        const actionColumnIndexes = headers.reduce((indexes, header, columnIndex) => {
+            const headerLabel = header.textContent.trim();
+            const containsControls = Array.from(tbody.rows).some((row) => row.cells[columnIndex]?.querySelector('button, form, input[type="submit"], [role="button"]'));
+
+            if (/^(actions?|manage|operations)$/i.test(headerLabel) || containsControls) {
+                indexes.push(columnIndex);
+                header.classList.add('aiq-print-hidden');
+                Array.from(tbody.rows).forEach((row) => row.cells[columnIndex]?.classList.add('aiq-print-hidden'));
+            }
+
+            return indexes;
+        }, []);
+
         headers.forEach((th, columnIndex) => {
             th.classList.add('aiq-sortable');
             th.dataset.columnIndex = String(columnIndex);
@@ -89,6 +103,9 @@ function enhanceSystemTables() {
         headers.forEach((header) => {
             const cell = document.createElement('th');
             cell.className = 'px-2 py-2 bg-slate-50';
+            if (actionColumnIndexes.includes(headers.indexOf(header))) {
+                cell.classList.add('aiq-print-hidden');
+            }
             cell.innerHTML = `<input type="search" class="aiq-column-filter w-full rounded-md border-slate-300 text-xs" placeholder="Filter ${header.textContent.trim()}" aria-label="Filter ${header.textContent.trim()}">`;
             filterRow.appendChild(cell);
         });
@@ -175,7 +192,28 @@ function tableText(cell) {
 }
 
 function getExportRows(table) {
-    return Array.from(table.rows).filter((row) => !row.classList.contains('aiq-column-filters') && row.style.display !== 'none');
+    return Array.from(table.rows).filter((row) => !row.classList.contains('aiq-column-filters') && row.dataset.aiqHidden !== 'true');
+}
+
+function escapeXml(value) {
+    return value
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&apos;');
+}
+
+function excelColumnName(columnNumber) {
+    let name = '';
+
+    while (columnNumber > 0) {
+        const remainder = (columnNumber - 1) % 26;
+        name = String.fromCharCode(65 + remainder) + name;
+        columnNumber = Math.floor((columnNumber - 1) / 26);
+    }
+
+    return name;
 }
 
 function downloadFile(filename, content, type) {
@@ -188,22 +226,62 @@ function downloadFile(filename, content, type) {
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function exportTable(format, table) {
     if (format === 'print' || format === 'pdf') {
-        document.body.classList.add(format === 'pdf' ? 'aiq-pdf-export' : 'aiq-print-export');
+        const printDocument = document.createElement('div');
+        const printTable = table.cloneNode(true);
+        printDocument.className = 'aiq-print-document';
+        printTable.tHead?.querySelector('.aiq-column-filters')?.remove();
+        Array.from(printTable.tBodies).forEach((tbody) => {
+            Array.from(tbody.rows).forEach((row) => {
+                if (row.dataset.aiqHidden === 'true') {
+                    row.remove();
+                    return;
+                }
+
+                row.style.display = '';
+            });
+        });
+        printDocument.appendChild(printTable);
+        document.body.appendChild(printDocument);
+        document.body.classList.add('aiq-printing');
+
+        const cleanup = () => {
+            printDocument.remove();
+            document.body.classList.remove('aiq-printing');
+            window.removeEventListener('afterprint', cleanup);
+        };
+
+        window.addEventListener('afterprint', cleanup, { once: true });
         window.print();
-        setTimeout(() => document.body.classList.remove('aiq-pdf-export', 'aiq-print-export'), 500);
+        setTimeout(cleanup, 1000);
         return;
     }
 
-    const rows = getExportRows(table).map((row) => Array.from(row.cells).map(tableText));
-    const safeRows = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(format === 'excel' ? '\t' : ','));
+    const exportColumns = Array.from(table.rows[0]?.cells || [])
+        .map((cell, index) => cell.classList.contains('aiq-print-hidden') ? null : index)
+        .filter((index) => index !== null);
+    const rows = getExportRows(table).map((row) => exportColumns.map((index) => tableText(row.cells[index])));
+    const safeRows = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(','));
 
     if (format === 'excel') {
-        downloadFile('table-data.xls', `<html><body><table>${table.rows[0] ? `<tr>${Array.from(table.rows[0].cells).map((cell) => `<th>${tableText(cell)}</th>`).join('')}</tr>` : ''}${rows.slice(1).map((row) => `<tr>${row.map((value) => `<td>${value.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</td>`).join('')}</tr>`).join('')}</table></body></html>`, 'application/vnd.ms-excel;charset=utf-8');
+        const worksheetRows = rows.map((row, rowIndex) => `<row r="${rowIndex + 1}">${row.map((value, columnIndex) => {
+            const cellReference = `${excelColumnName(columnIndex + 1)}${rowIndex + 1}`;
+
+            return `<c r="${cellReference}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`;
+        }).join('')}</row>`).join('');
+        const workbookFiles = {
+            '[Content_Types].xml': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'),
+            '_rels/.rels': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+            'xl/workbook.xml': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Table Export" sheetId="1" r:id="rId1"/></sheets></workbook>'),
+            'xl/_rels/workbook.xml.rels': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'),
+            'xl/worksheets/sheet1.xml': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${worksheetRows}</sheetData></worksheet>`),
+        };
+
+        downloadFile('table-data.xlsx', zipSync(workbookFiles), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         return;
     }
 

@@ -15,8 +15,13 @@
         table { width: 100%; border-collapse: collapse; }
         th, td { border: 1px solid #cbd5e1; padding: 7px; text-align: left; }
         th { background: #eef2ff; }
+        thead { display: table-header-group; }
+        tr { page-break-inside: avoid; }
         tbody tr:nth-child(even) { background: #f8fafc; }
         .right { text-align: right; }
+        .chart-report { margin-bottom: 10px; }
+        .chart-report h2, .chart-description { page-break-after: avoid; }
+        .chart-description { color: #64748b; margin: -4px 0 7px; }
     </style>
 </head>
 <body>
@@ -60,6 +65,28 @@
             <td colspan="2"><span class="label">Report Type</span><span class="value">System Analytics</span></td>
         </tr>
     </table>
+
+    <h2>Chart Data Summary</h2>
+    @foreach($reportCharts ?? [] as $chart)
+        <section class="chart-report">
+            <h2>{{ $chart['title'] }}</h2>
+            <p class="chart-description">{{ $chart['description'] }} {{ count($chart['labels']) }} categories and {{ count($chart['rows']) }} labeled data points are included.</p>
+            <table>
+                <thead><tr><th>Category</th><th>Measure</th><th class="right">Value</th></tr></thead>
+                <tbody>
+                    @forelse($chart['rows'] as $row)
+                        <tr>
+                            <td>{{ $row['category'] }}</td>
+                            <td>{{ $row['metric'] }}</td>
+                            <td class="right">{{ number_format((float) $row['value'], $row['unit'] === '%' ? 1 : 0) }}{{ $row['unit'] }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="3">No chart data is available for this selection.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </section>
+    @endforeach
 
     <h2>System Totals</h2>
     <table>

@@ -13,7 +13,7 @@
         .value { font-size: 14px; font-weight: bold; }
         table { width: 100%; border-collapse: collapse; }
         th { background: #eef2ff; text-align: left; }
-        th, td { border: 1px solid #cbd5e1; padding: 6px; }
+        th, td { border: 1px solid #cbd5e1; padding: 4px; font-size: 8px; overflow-wrap: anywhere; }
         tbody tr:nth-child(even) { background: #f8fafc; }
         .right { text-align: right; }
     </style>

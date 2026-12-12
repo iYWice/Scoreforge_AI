@@ -120,26 +120,35 @@
 
 @media print {
     @page {
-        size: landscape;
-        margin: 10mm;
+        size: portrait;
+        margin: 0;
     }
 
-    body * {
-        visibility: hidden !important;
+    body.aiq-printing > *:not(.aiq-print-document) {
+        display: none !important;
     }
 
-    .aiq-table-scroll,
-    .aiq-table-scroll * {
+    body.aiq-printing > .aiq-print-document,
+    body.aiq-printing > .aiq-print-document * {
         visibility: visible !important;
     }
 
-    .aiq-table-scroll {
-        position: absolute !important;
-        inset: 0 !important;
-        max-height: none !important;
+    body.aiq-printing > .aiq-print-document {
+        display: block !important;
+        position: static !important;
         width: 100% !important;
-        overflow: visible !important;
-        border: 0 !important;
+        box-sizing: border-box !important;
+        padding: 10mm !important;
+        margin: 0 !important;
+    }
+
+    .aiq-print-hidden,
+    .aiq-print-document button,
+    .aiq-print-document form,
+    .aiq-print-document input,
+    .aiq-print-document select,
+    .aiq-print-document [role="button"] {
+        display: none !important;
     }
 
     .print-hidden,
@@ -149,17 +158,21 @@
         display: none !important;
     }
 
-    .aiq-data-table {
+    .aiq-print-document .aiq-data-table {
         width: 100% !important;
         font-size: 9pt !important;
     }
 
-    .aiq-data-table thead {
+    .aiq-print-document .aiq-data-table thead {
         position: static !important;
         display: table-header-group;
     }
 
-    .aiq-data-table tbody tr:nth-child(even) {
+    .aiq-print-document .aiq-data-table tbody tr {
+        page-break-inside: avoid;
+    }
+
+    .aiq-print-document .aiq-data-table tbody tr:nth-child(even) {
         background: #f1f5f9 !important;
     }
 }
