@@ -79,6 +79,9 @@
                            class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-center text-xs font-bold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700">
                             View sections
                         </a>
+                    </div>
+
+                    <div class="mt-2 grid grid-cols-3 gap-2">
                         <a href="<?php echo e(route('admin.department-directory.export', [$department->id, 'format' => 'csv'])); ?>"
                            class="rounded-xl border border-slate-200 px-3 py-2.5 text-center text-xs font-semibold text-slate-600 transition hover:bg-slate-50">
                             Download CSV
@@ -88,6 +91,12 @@
                            class="rounded-xl border border-slate-200 px-3 py-2.5 text-center text-xs font-semibold text-slate-600 transition hover:bg-slate-50">
                             Download PDF
                         </a>
+                        <button type="button"
+                            data-plain
+                                data-department-excel-url="<?php echo e(route('admin.department-directory.export', [$department->id, 'format' => 'xlsx'])); ?>"
+                                class="rounded-xl border border-slate-200 px-3 py-2.5 text-center text-xs font-semibold text-slate-600 transition hover:bg-slate-50">
+                            Download Excel
+                        </button>
                     </div>
 
                     <details class="mt-5 border-t border-slate-100 pt-4" <?php if($editingThisRow): ?> open <?php endif; ?>>

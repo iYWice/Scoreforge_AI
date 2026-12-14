@@ -229,6 +229,23 @@ function downloadFile(filename, content, type) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function downloadExcelWorkbook(filename, rows, sheetName = 'Export') {
+    const worksheetRows = rows.map((row, rowIndex) => `<row r="${rowIndex + 1}">${row.map((value, columnIndex) => {
+        const cellReference = `${excelColumnName(columnIndex + 1)}${rowIndex + 1}`;
+
+        return `<c r="${cellReference}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(String(value ?? ''))}</t></is></c>`;
+    }).join('')}</row>`).join('');
+    const workbookFiles = {
+        '[Content_Types].xml': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'),
+        '_rels/.rels': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+        'xl/workbook.xml': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${escapeXml(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>`),
+        'xl/_rels/workbook.xml.rels': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'),
+        'xl/worksheets/sheet1.xml': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${worksheetRows}</sheetData></worksheet>`),
+    };
+
+    downloadFile(filename, zipSync(workbookFiles), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+
 function exportTable(format, table) {
     if (format === 'print' || format === 'pdf') {
         const printDocument = document.createElement('div');
@@ -268,24 +285,41 @@ function exportTable(format, table) {
     const safeRows = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(','));
 
     if (format === 'excel') {
-        const worksheetRows = rows.map((row, rowIndex) => `<row r="${rowIndex + 1}">${row.map((value, columnIndex) => {
-            const cellReference = `${excelColumnName(columnIndex + 1)}${rowIndex + 1}`;
-
-            return `<c r="${cellReference}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`;
-        }).join('')}</row>`).join('');
-        const workbookFiles = {
-            '[Content_Types].xml': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'),
-            '_rels/.rels': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
-            'xl/workbook.xml': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Table Export" sheetId="1" r:id="rId1"/></sheets></workbook>'),
-            'xl/_rels/workbook.xml.rels': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'),
-            'xl/worksheets/sheet1.xml': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${worksheetRows}</sheetData></worksheet>`),
-        };
-
-        downloadFile('table-data.xlsx', zipSync(workbookFiles), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        downloadExcelWorkbook('table-data.xlsx', rows, 'Table Export');
         return;
     }
 
     downloadFile('table-data.csv', '\uFEFF' + safeRows.join('\r\n'), 'text/csv;charset=utf-8');
+}
+
+function initializeDepartmentExcelExports() {
+    document.querySelectorAll('[data-department-excel-url]').forEach((button) => {
+        if (button.dataset.aiqExcelInitialized === 'true') return;
+        button.dataset.aiqExcelInitialized = 'true';
+
+        button.addEventListener('click', async () => {
+            button.disabled = true;
+
+            try {
+                const response = await fetch(button.dataset.departmentExcelUrl, {
+                    headers: { Accept: 'application/json' },
+                });
+
+                if (!response.ok) throw new Error('Department Excel export failed.');
+
+                const exportData = await response.json();
+                if (typeof exportData.filename !== 'string' || !Array.isArray(exportData.rows)) {
+                    throw new Error('Department Excel export data is invalid.');
+                }
+
+                downloadExcelWorkbook(exportData.filename, exportData.rows, 'Department');
+            } catch {
+                window.alert('Unable to download the Excel file. Please try again.');
+            } finally {
+                button.disabled = false;
+            }
+        });
+    });
 }
 
 function initializeAnalyticsCharts() {
@@ -472,6 +506,7 @@ function preventDuplicateSubmit() {
 window.addEventListener('DOMContentLoaded', () => {
     preventDuplicateSubmit();
     setTimeout(enhanceSystemTables, 0);
+    setTimeout(initializeDepartmentExcelExports, 0);
     setTimeout(initializeAnalyticsCharts, 0);
     setTimeout(initializeAdminAnalyticsCharts, 0);
 });

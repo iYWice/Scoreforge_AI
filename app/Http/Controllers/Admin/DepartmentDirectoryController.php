@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -316,8 +317,39 @@ class DepartmentDirectoryController extends Controller
             ->where('department_id', $departmentId)
             ->get(['id', 'name', 'class_code']);
 
-        $format = request()->string('format')->toString() === 'pdf' ? 'pdf' : 'csv';
-        $filename = 'department-'.$department->code.'-'.now()->format('Ymd-His');
+        $format = request()->string('format')->toString();
+        $generatedAt = now();
+        $filename = 'department-'.$department->code.'-'.$generatedAt->format('Ymd-His');
+
+        if ($format === 'xlsx') {
+            $rows = [
+                ['Department', $department->name],
+                ['Code', $department->code],
+                ['Generated At', $generatedAt->format('Y-m-d h:i A')],
+                [],
+                ['Type', 'Name', 'Code', 'Email'],
+            ];
+
+            foreach ($teachers as $teacher) {
+                $rows[] = [
+                    'Teacher',
+                    trim($teacher->fname.' '.$teacher->lname),
+                    $teacher->teacher_id,
+                    $teacher->email,
+                ];
+            }
+
+            foreach ($sections as $section) {
+                $rows[] = ['Section', $section->name, $section->class_code, ''];
+            }
+
+            return response()->json([
+                'filename' => 'department-'.Str::slug($department->code).'-'.$generatedAt->format('Ymd-His').'.xlsx',
+                'rows' => $rows,
+            ]);
+        }
+
+        $format = $format === 'pdf' ? 'pdf' : 'csv';
 
         if ($format === 'pdf') {
             $html = view('reports.department', compact('department', 'teachers', 'sections'))->render();
