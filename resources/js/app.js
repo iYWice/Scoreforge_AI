@@ -31,14 +31,15 @@ function enhanceSystemTables() {
 
         const toolbar = document.createElement('div');
         toolbar.className = 'aiq-table-toolbar flex flex-wrap items-center gap-2 p-3 border-b border-slate-200 bg-white print-hidden';
+        const showAllRowsByDefault = table.closest('.aiq-activity-logs') !== null;
         toolbar.innerHTML = `
             <input type="search" class="aiq-table-search w-full sm:w-64 rounded-lg border-slate-300 text-sm" placeholder="Search this table..." aria-label="Global table search">
             <select class="aiq-table-page-size rounded-lg border-slate-300 text-sm" aria-label="Rows per page">
                 <option value="10">10 rows</option>
                 <option value="15">15 rows</option>
-                <option value="20" selected>20 rows</option>
+                <option value="20" ${showAllRowsByDefault ? '' : 'selected'}>20 rows</option>
                 <option value="50">50 rows</option>
-                <option value="all">All rows</option>
+                <option value="all" ${showAllRowsByDefault ? 'selected' : ''}>All rows</option>
             </select>
             <button type="button" data-export="csv" class="aiq-table-action">CSV</button>
             <button type="button" data-export="excel" class="aiq-table-action">Excel</button>

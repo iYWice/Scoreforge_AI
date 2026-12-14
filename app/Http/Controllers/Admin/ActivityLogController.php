@@ -22,8 +22,7 @@ class ActivityLogController extends Controller
                 $query->where('created_at', '<=', $request->input('date_to'));
             })
             ->latest('id')
-            ->paginate(20)
-            ->withQueryString();
+            ->get();
 
         $actions = ActivityLog::distinct()
             ->orderBy('action')

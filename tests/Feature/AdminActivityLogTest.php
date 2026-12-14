@@ -50,3 +50,26 @@ it('exports activity logs without ip addresses', function () {
         ->not->toContain('IP Address')
         ->not->toContain('203.0.113.10');
 });
+
+it('shows all recorded activity logs on the admin activity logs page', function () {
+    $admin = User::factory()->create([
+        'role' => 'admin',
+        'fname' => 'Admin',
+        'lname' => 'User',
+    ]);
+
+    foreach (range(1, 25) as $number) {
+        ActivityLog::create([
+            'user_id' => $admin->id,
+            'action' => 'test.action_'.$number,
+            'description' => 'Activity record '.$number,
+        ]);
+    }
+
+    $response = $this->actingAs($admin)
+        ->get(route('admin.activity-logs.index'));
+
+    $response->assertSuccessful()
+        ->assertSee('Activity record 1')
+        ->assertSee('Activity record 25');
+});
