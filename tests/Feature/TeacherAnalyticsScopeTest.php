@@ -105,4 +105,12 @@ it('filters teacher analytics by all classes, assigned departments, or one acces
         'scope' => 'class',
         'class_id' => SchoolClass::create(['name' => 'Unassigned Class'])->id,
     ]))->assertSessionHasErrors('class_id');
+
+    $this->get(route('teacher.analytics.export', ['format' => 'pdf']))
+        ->assertSuccessful()
+        ->assertHeader('content-type', 'application/pdf');
+
+    $this->get(route('teacher.analytics.index', ['scope' => 'all']))
+        ->assertSuccessful()
+        ->assertSee('Export PDF');
 });

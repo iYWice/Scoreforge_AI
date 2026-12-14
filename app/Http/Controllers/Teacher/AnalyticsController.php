@@ -592,7 +592,7 @@ class AnalyticsController extends Controller
         }
     }
 
-    public function export()
+    public function export(Request $request)
     {
         app(ActivityLogger::class)->log(
             'report.analytics_exported',
@@ -600,7 +600,36 @@ class AnalyticsController extends Controller
         );
         $teacherId = auth()->id();
 
-        return response()->streamDownload(function () use ($teacherId): void {
+        $attempts = ExamAttempt::with(['student', 'exam.subject'])
+            ->where('status', 'completed')
+            ->whereHas('exam', function ($query) use ($teacherId): void {
+                $query->where('created_by', $teacherId);
+            })
+            ->latest('submitted_at')
+            ->get();
+
+        $format = $request->validate([
+            'format' => ['nullable', Rule::in(['csv', 'pdf'])],
+        ])['format'] ?? 'csv';
+
+        $filename = 'teacher-analytics-'.now()->format('Ymd-His');
+
+        if ($format === 'pdf') {
+            $html = view('reports.teacher-analytics', compact('attempts'))->render();
+            $options = new Options;
+            $options->set('isRemoteEnabled', false);
+            $dompdf = new Dompdf($options);
+            $dompdf->loadHtml($html);
+            $dompdf->setPaper('A4', 'portrait');
+            $dompdf->render();
+
+            return response($dompdf->output(), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="'.$filename.'.pdf"',
+            ]);
+        }
+
+        return response()->streamDownload(function () use ($attempts): void {
             $stream = fopen('php://output', 'w');
 
             fputcsv($stream, [
@@ -615,36 +644,28 @@ class AnalyticsController extends Controller
                 'Submitted At',
             ]);
 
-            ExamAttempt::with(['student', 'exam.subject'])
-                ->where('status', 'completed')
-                ->whereHas('exam', function ($query) use ($teacherId): void {
-                    $query->where('created_by', $teacherId);
-                })
-                ->orderBy('id')
-                ->chunk(500, function ($attempts) use ($stream): void {
-                    foreach ($attempts as $attempt) {
-                        $percentage = ($attempt->total_score ?? 0) > 0
-                            ? round(($attempt->score / $attempt->total_score) * 100, 2)
-                            : 0;
+            foreach ($attempts as $attempt) {
+                $percentage = ($attempt->total_score ?? 0) > 0
+                    ? round(($attempt->score / $attempt->total_score) * 100, 2)
+                    : 0;
 
-                        fputcsv($stream, [
-                            trim(($attempt->student?->fname ?? '').' '.($attempt->student?->lname ?? '')),
-                            $attempt->student?->email,
-                            $attempt->exam?->title,
-                            $attempt->exam?->subject?->name,
-                            $attempt->score,
-                            $attempt->total_score,
-                            $percentage,
-                            ($attempt->score ?? 0) >= ($attempt->exam?->passing_score ?? PHP_INT_MAX)
-                                ? 'Passed'
-                                : 'Failed',
-                            $attempt->submitted_at,
-                        ]);
-                    }
-                });
+                fputcsv($stream, [
+                    trim(($attempt->student?->fname ?? '').' '.($attempt->student?->lname ?? '')),
+                    $attempt->student?->email,
+                    $attempt->exam?->title,
+                    $attempt->exam?->subject?->name,
+                    $attempt->score,
+                    $attempt->total_score,
+                    $percentage,
+                    ($attempt->score ?? 0) >= ($attempt->exam?->passing_score ?? PHP_INT_MAX)
+                        ? 'Passed'
+                        : 'Failed',
+                    $attempt->submitted_at,
+                ]);
+            }
 
             fclose($stream);
-        }, 'teacher-analytics-'.now()->format('Ymd-His').'.csv', [
+        }, $filename.'.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }

@@ -43,7 +43,6 @@ function enhanceSystemTables() {
             <button type="button" data-export="csv" class="aiq-table-action">CSV</button>
             <button type="button" data-export="excel" class="aiq-table-action">Excel</button>
             <button type="button" data-export="pdf" class="aiq-table-action">PDF</button>
-            <button type="button" data-export="print" class="aiq-table-action">Print</button>
             <span class="aiq-table-count ml-auto text-xs font-semibold text-slate-500"></span>`;
 
         const container = table.closest('.overflow-x-auto') || table.parentElement;

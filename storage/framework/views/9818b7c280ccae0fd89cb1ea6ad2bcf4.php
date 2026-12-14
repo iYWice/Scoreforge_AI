@@ -198,9 +198,15 @@ $examChartLowest = collect($examPerformance)->pluck('lowest')->values();
 
         </a>
         <a
-            href="<?php echo e(route('teacher.analytics.export')); ?>"
+            href="<?php echo e(route('teacher.analytics.export', array_merge(request()->query(), ['format' => 'csv']))); ?>"
             class="aiq-button aiq-button-primary rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
             Export CSV
+        </a>
+        <a
+            href="<?php echo e(route('teacher.analytics.export', array_merge(request()->query(), ['format' => 'pdf']))); ?>"
+            target="_blank"
+            class="aiq-button aiq-button-secondary rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            Export PDF
         </a>
 
 
