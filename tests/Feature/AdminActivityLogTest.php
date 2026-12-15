@@ -66,10 +66,20 @@ it('shows all recorded activity logs on the admin activity logs page', function 
         ]);
     }
 
+    ActivityLog::create([
+        'user_id' => $admin->id,
+        'action' => 'test.nested_properties',
+        'description' => 'Activity with structured properties',
+        'properties' => [
+            'changed_fields' => ['name' => ['before' => 'Old', 'after' => 'New']],
+        ],
+    ]);
+
     $response = $this->actingAs($admin)
         ->get(route('admin.activity-logs.index'));
 
     $response->assertSuccessful()
         ->assertSee('Activity record 1')
-        ->assertSee('Activity record 25');
+        ->assertSee('Activity record 25')
+        ->assertSee('{"before":"Old","after":"New"}');
 });

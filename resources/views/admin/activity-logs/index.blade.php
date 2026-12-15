@@ -115,7 +115,13 @@
                             @foreach($log->properties as $key => $value)
                                 <div>
                                     <span class="font-semibold text-slate-700">{{ str_replace('_', ' ', ucwords($key, '_')) }}:</span>
-                                    {{ is_bool($value) ? ($value ? 'Yes' : 'No') : ($value ?? '—') }}
+                                    @if(is_bool($value))
+                                        {{ $value ? 'Yes' : 'No' }}
+                                    @elseif(is_array($value) || is_object($value))
+                                        {{ json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '—' }}
+                                    @else
+                                        {{ $value ?? '—' }}
+                                    @endif
                                 </div>
                             @endforeach
                         @else

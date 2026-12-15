@@ -121,8 +121,16 @@
                             <?php $__currentLoopData = $log->properties; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $key => $value): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
                                 <div>
                                     <span class="font-semibold text-slate-700"><?php echo e(str_replace('_', ' ', ucwords($key, '_'))); ?>:</span>
-                                    <?php echo e(is_bool($value) ? ($value ? 'Yes' : 'No') : ($value ?? '—')); ?>
+                                    <?php if(is_bool($value)): ?>
+                                        <?php echo e($value ? 'Yes' : 'No'); ?>
 
+                                    <?php elseif(is_array($value) || is_object($value)): ?>
+                                        <?php echo e(json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '—'); ?>
+
+                                    <?php else: ?>
+                                        <?php echo e($value ?? '—'); ?>
+
+                                    <?php endif; ?>
                                 </div>
                             <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
                         <?php else: ?>
