@@ -150,12 +150,12 @@ class DashboardController extends Controller
 
             $stats = [
                 'Completed Exams' => $attempts->count(),
-                'Average Score (%)' => (float) ($analytics?->average_score ?? 0),
-                'Improvement Rate (%)' => (float) ($analytics?->improvement_rate ?? 0),
-                'Rank' => $analytics?->rank_position ? '#'.$analytics->rank_position : 'Unranked',
-                'Predicted Score (%)' => $prediction ? (float) $prediction->predicted_score : null,
+                'Average Score (%)' => (int) round((float) ($analytics?->average_score ?? 0)),
+                'Improvement Rate (%)' => (int) round((float) ($analytics?->improvement_rate ?? 0)),
+                'Rank' => $analytics?->rank_position ? '#'.$analytics?->rank_position : 'Unranked',
+                'Predicted Score (%)' => $prediction ? (int) round((float) $prediction->predicted_score) : null,
                 'Predicted Level' => $prediction?->predicted_level ?? 'Not available',
-                'Readiness Score (%)' => $readiness ? (float) $readiness->readiness_score : null,
+                'Readiness Score (%)' => $readiness ? (int) round((float) $readiness->readiness_score) : null,
                 'Readiness Level' => $readiness?->readiness_level ?? 'Not available',
                 'Recommendation' => $recommendation?->recommendation_text ?? 'No recommendation available',
             ];
@@ -187,12 +187,12 @@ class DashboardController extends Controller
 
             $stats = [
                 'Completed Exams' => $attempts->count(),
-                'Average Score (%)' => (float) ($analytics?->average_score ?? 0),
-                'Improvement Rate (%)' => (float) ($analytics?->improvement_rate ?? 0),
-                'Rank' => $analytics?->rank_position ? '#'.$analytics->rank_position : 'Unranked',
-                'Predicted Score (%)' => $prediction ? (float) $prediction->predicted_score : null,
+                'Average Score (%)' => (int) round((float) ($analytics?->average_score ?? 0)),
+                'Improvement Rate (%)' => (int) round((float) ($analytics?->improvement_rate ?? 0)),
+                'Rank' => $analytics?->rank_position ? '#'.$analytics?->rank_position : 'Unranked',
+                'Predicted Score (%)' => $prediction ? (int) round((float) $prediction->predicted_score) : null,
                 'Predicted Level' => $prediction?->predicted_level ?? 'Not available',
-                'Readiness Score (%)' => $readiness ? (float) $readiness->readiness_score : null,
+                'Readiness Score (%)' => $readiness ? (int) round((float) $readiness->readiness_score) : null,
                 'Readiness Level' => $readiness?->readiness_level ?? 'Not available',
                 'Recommendation' => $recommendation?->recommendation_text ?? 'No recommendation available',
             ];

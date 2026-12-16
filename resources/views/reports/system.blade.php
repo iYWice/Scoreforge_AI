@@ -57,11 +57,11 @@
             <td><span class="label">Completed Attempts</span><span class="value">{{ number_format($analytics->attempts_count) }}</span></td>
             <td><span class="label">Students</span><span class="value">{{ number_format($analytics->students_count) }}</span></td>
             <td><span class="label">Classes</span><span class="value">{{ number_format($analytics->classes_count) }}</span></td>
-            <td><span class="label">Average Score</span><span class="value">{{ number_format($analytics->average_percentage, 2) }}%</span></td>
+            <td><span class="label">Average Score</span><span class="value">{{ number_format($analytics->average_percentage, 0) }}%</span></td>
         </tr>
         <tr>
-            <td><span class="label">Highest Score</span><span class="value">{{ number_format($analytics->highest_percentage, 2) }}%</span></td>
-            <td><span class="label">Lowest Score</span><span class="value">{{ number_format($analytics->lowest_percentage, 2) }}%</span></td>
+            <td><span class="label">Highest Score</span><span class="value">{{ number_format($analytics->highest_percentage, 0) }}%</span></td>
+            <td><span class="label">Lowest Score</span><span class="value">{{ number_format($analytics->lowest_percentage, 0) }}%</span></td>
             <td colspan="2"><span class="label">Report Type</span><span class="value">System Analytics</span></td>
         </tr>
     </table>
@@ -78,7 +78,7 @@
                         <tr>
                             <td>{{ $row['category'] }}</td>
                             <td>{{ $row['metric'] }}</td>
-                            <td class="right">{{ number_format((float) $row['value'], $row['unit'] === '%' ? 1 : 0) }}{{ $row['unit'] }}</td>
+                            <td class="right">{{ number_format((float) $row['value'], $row['unit'] === '%' ? 0 : 0) }}{{ $row['unit'] }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="3">No chart data is available for this selection.</td></tr>
@@ -93,7 +93,7 @@
         <thead><tr><th>Metric</th><th class="right">Value</th></tr></thead>
         <tbody>
             @foreach($stats as $metric => $value)
-                <tr><td>{{ $metric }}</td><td class="right">{{ number_format((float) $value, str_contains(strtolower($metric), 'score') ? 2 : 0) }}{{ str_contains(strtolower($metric), 'score') ? '%' : '' }}</td></tr>
+                <tr><td>{{ $metric }}</td><td class="right">{{ number_format((float) $value, str_contains(strtolower($metric), 'score') ? 0 : 0) }}{{ str_contains(strtolower($metric), 'score') ? '%' : '' }}</td></tr>
             @endforeach
         </tbody>
     </table>

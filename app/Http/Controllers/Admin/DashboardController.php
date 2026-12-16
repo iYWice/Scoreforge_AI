@@ -126,9 +126,9 @@ class DashboardController extends Controller
             'Filtered Completed Attempts' => $analytics->attempts_count,
             'Students With Scores' => $analytics->students_count,
             'Classes With Results' => $analytics->classes_count,
-            'Average Score (%)' => $analytics->average_percentage,
-            'Highest Score (%)' => $analytics->highest_percentage,
-            'Lowest Score (%)' => $analytics->lowest_percentage,
+            'Average Score (%)' => (int) round((float) $analytics->average_percentage),
+            'Highest Score (%)' => (int) round((float) $analytics->highest_percentage),
+            'Lowest Score (%)' => (int) round((float) $analytics->lowest_percentage),
         ];
 
         if ($format === 'pdf') {
@@ -147,10 +147,63 @@ class DashboardController extends Controller
                 'Content-Disposition' => 'inline; filename="admin-analytics-'.now()->format('Ymd-His').'.pdf"',
             ]);
         } elseif ($format === 'xlsx') {
+            $charts = $this->analyticsCharts($filters, $this->departmentComparisons($filters));
+            $reportCharts = $this->chartReportData($charts);
             $rows = [
-                ['Metric', 'Value'],
+                ['Analytics Overview', 'Value'],
                 ...collect($stats)->map(fn ($value, $metric) => [$metric, $value])->values()->all(),
+                [],
             ];
+
+            foreach ($reportCharts as $chart) {
+                $rows[] = [$chart['title'], 'Category', 'Measure', 'Value'];
+                foreach ($chart['rows'] as $row) {
+                    $value = $row['unit'] === '%' ? (int) round((float) $row['value']) : (int) $row['value'];
+                    $rows[] = ['', $row['category'], $row['metric'], $value];
+                }
+                $rows[] = [];
+            }
+
+            $rows[] = ['Student Results', 'Student ID', 'Department', 'Class', 'Subject', 'Examination', 'Score', 'Percentage', 'Submitted At'];
+            $scoreExpression = $this->scorePercentageExpression();
+            $this->filteredAnalyticsQuery($filters)
+                ->leftJoin('departments', 'departments.id', '=', 'classes.department_id')
+                ->leftJoin('subjects', 'subjects.id', '=', 'exams.subject_id')
+                ->select([
+                    'students.id as student_user_id',
+                    'students.fname',
+                    'students.lname',
+                    'students.student_id',
+                    'departments.name as department_name',
+                    'classes.name as class_name',
+                    'subjects.name as subject_name',
+                    'exams.title as exam_title',
+                    'exam_attempts.score',
+                    'exam_attempts.total_score',
+                    'exam_attempts.submitted_at',
+                ])
+                ->selectRaw($scoreExpression.' AS score_percentage')
+                ->orderByDesc('exam_attempts.submitted_at')
+                ->orderByDesc('exam_attempts.id')
+                ->cursor()
+                ->each(function (object $attempt) use (&$rows): void {
+                    $studentName = trim(($attempt->fname ?? '').' '.($attempt->lname ?? ''));
+                    $studentName = $studentName !== ''
+                        ? $studentName
+                        : ($attempt->student_id ?: 'Student #'.$attempt->student_user_id);
+
+                    $rows[] = [
+                        $studentName,
+                        $attempt->student_id,
+                        $attempt->department_name ?? 'Unassigned department',
+                        $attempt->class_name,
+                        $attempt->subject_name,
+                        $attempt->exam_title,
+                        $attempt->score.'/'.$attempt->total_score,
+                        $attempt->score_percentage === null ? '' : (int) round((float) $attempt->score_percentage),
+                        $attempt->submitted_at ? Carbon::parse($attempt->submitted_at)->format('Y-m-d H:i:s') : '',
+                    ];
+                });
 
             return response()->json([
                 'filename' => 'admin-dashboard-'.now()->format('Ymd-His').'.xlsx',

@@ -106,7 +106,7 @@ class DashboardController extends Controller
             'Questions' => Question::whereHas('exam', fn ($query) => $query->where('created_by', $teacherId))->count(),
             'Student Attempts' => ExamAttempt::whereHas('exam', fn ($query) => $query->where('created_by', $teacherId))->count(),
             'Completed Attempts' => (clone $completedAttempts)->count(),
-            'Average Score (%)' => (float) ((clone $completedAttempts)->avg('score') ?? 0),
+            'Average Score (%)' => (int) round((float) ((clone $completedAttempts)->avg('score') ?? 0)),
             'Departments' => $teacherDepartments->implode(', ') ?: 'Unassigned',
         ];
 

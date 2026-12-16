@@ -25,7 +25,7 @@
 
     <table class="stats">
         @foreach($stats as $label => $value)
-            <tr><td>{{ $label }}</td><td>{{ is_numeric($value) ? number_format((float) $value, 2) : $value }}</td></tr>
+            <tr><td>{{ $label }}</td><td>{{ is_numeric($value) ? number_format((float) $value, (float) $value === (float) round((float) $value) ? 0 : 1) : $value }}</td></tr>
         @endforeach
     </table>
 

@@ -273,8 +273,16 @@ it('exports an unfiltered system analytics PDF for the admin report', function (
 it('exports admin dashboard data as Excel', function () {
     $admin = User::factory()->create(['role' => 'admin']);
 
-    $this->actingAs($admin)
+    $response = $this->actingAs($admin)
         ->get(route('admin.dashboard.export', ['format' => 'xlsx']))
         ->assertSuccessful()
         ->assertJsonStructure(['filename', 'rows']);
+
+    $rows = collect($response->json('rows'));
+    expect($rows->flatten())->toContain('Average score by department')
+        ->toContain('Average score by class')
+        ->toContain('Average score by subject')
+        ->toContain('Score distribution')
+        ->toContain('Monthly score trend')
+        ->toContain('Student Results');
 });
