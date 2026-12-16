@@ -9,8 +9,11 @@ use App\Models\Prediction;
 use App\Models\Recommendation;
 use App\Models\StudentAnalytics;
 use App\Services\StudentPerformanceService;
+use Dompdf\Dompdf;
+use Dompdf\Options;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class DashboardController extends Controller
 {
@@ -103,34 +106,123 @@ class DashboardController extends Controller
 
     public function export(Request $request)
     {
-        return response()->streamDownload(function () use ($request): void {
+        $format = $request->validate([
+            'format' => ['nullable', Rule::in(['csv', 'pdf', 'xlsx'])],
+        ])['format'] ?? 'csv';
+
+        $attemptQuery = ExamAttempt::with('exam.subject')
+            ->where('student_id', auth()->id())
+            ->where('status', 'completed')
+            ->when($request->filled('date_from'), fn ($query) => $query->where('submitted_at', '>=', $request->input('date_from')))
+            ->when($request->filled('date_to'), fn ($query) => $query->where('submitted_at', '<=', $request->input('date_to')))
+            ->latest('submitted_at');
+
+        $attempts = (clone $attemptQuery)->get();
+        $rows = [['Exam', 'Subject', 'Score', 'Total Score', 'Percentage', 'Status', 'Submitted At']];
+
+        foreach ($attempts as $attempt) {
+            $percentage = ($attempt->total_score ?? 0) > 0
+                ? round((($attempt->score ?? 0) / $attempt->total_score) * 100, 2)
+                : 0;
+            $passed = ($attempt->score ?? 0) >= ($attempt->exam?->passing_score ?? PHP_INT_MAX);
+            $rows[] = [
+                $attempt->exam?->title,
+                $attempt->exam?->subject?->name,
+                $attempt->score,
+                $attempt->total_score,
+                $percentage,
+                $passed ? 'Passed' : 'Failed',
+                $attempt->submitted_at?->format('Y-m-d H:i:s') ?? '',
+            ];
+        }
+
+        if ($format === 'xlsx') {
+            $analytics = StudentAnalytics::where('student_id', auth()->id())->first();
+            $prediction = Prediction::where('student_id', auth()->id())
+                ->whereNull('subject_id')
+                ->latest('updated_at')
+                ->first();
+            $readiness = AcademicReadiness::where('student_id', auth()->id())->first();
+            $recommendation = Recommendation::where('student_id', auth()->id())
+                ->with('subject')
+                ->latest()
+                ->first();
+
+            $stats = [
+                'Completed Exams' => $attempts->count(),
+                'Average Score (%)' => (float) ($analytics?->average_score ?? 0),
+                'Improvement Rate (%)' => (float) ($analytics?->improvement_rate ?? 0),
+                'Rank' => $analytics?->rank_position ? '#'.$analytics->rank_position : 'Unranked',
+                'Predicted Score (%)' => $prediction ? (float) $prediction->predicted_score : null,
+                'Predicted Level' => $prediction?->predicted_level ?? 'Not available',
+                'Readiness Score (%)' => $readiness ? (float) $readiness->readiness_score : null,
+                'Readiness Level' => $readiness?->readiness_level ?? 'Not available',
+                'Recommendation' => $recommendation?->recommendation_text ?? 'No recommendation available',
+            ];
+
+            $exportRows = [
+                ['Metric', 'Value'],
+                ...collect($stats)->map(fn ($value, $metric) => [$metric, $value ?? 'Not available'])->values()->all(),
+                [],
+                ...$rows,
+            ];
+
+            return response()->json([
+                'filename' => 'student-results-'.now()->format('Ymd-His').'.xlsx',
+                'rows' => $exportRows,
+            ]);
+        }
+
+        if ($format === 'pdf') {
+            $analytics = StudentAnalytics::where('student_id', auth()->id())->first();
+            $prediction = Prediction::where('student_id', auth()->id())
+                ->whereNull('subject_id')
+                ->latest('updated_at')
+                ->first();
+            $readiness = AcademicReadiness::where('student_id', auth()->id())->first();
+            $recommendation = Recommendation::where('student_id', auth()->id())
+                ->with('subject')
+                ->latest()
+                ->first();
+
+            $stats = [
+                'Completed Exams' => $attempts->count(),
+                'Average Score (%)' => (float) ($analytics?->average_score ?? 0),
+                'Improvement Rate (%)' => (float) ($analytics?->improvement_rate ?? 0),
+                'Rank' => $analytics?->rank_position ? '#'.$analytics->rank_position : 'Unranked',
+                'Predicted Score (%)' => $prediction ? (float) $prediction->predicted_score : null,
+                'Predicted Level' => $prediction?->predicted_level ?? 'Not available',
+                'Readiness Score (%)' => $readiness ? (float) $readiness->readiness_score : null,
+                'Readiness Level' => $readiness?->readiness_level ?? 'Not available',
+                'Recommendation' => $recommendation?->recommendation_text ?? 'No recommendation available',
+            ];
+
+            $html = view('reports.dashboard', [
+                'title' => 'Student Dashboard Report',
+                'subtitle' => trim((auth()->user()->fname ?? '').' '.(auth()->user()->lname ?? '')) ?: 'Student',
+                'stats' => $stats,
+                'tableHeaders' => array_shift($rows),
+                'tableRows' => $rows,
+            ], )->render();
+
+            $options = new Options;
+            $options->set('isRemoteEnabled', false);
+            $dompdf = new Dompdf($options);
+            $dompdf->loadHtml($html);
+            $dompdf->setPaper('A4', 'portrait');
+            $dompdf->render();
+
+            return response($dompdf->output(), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="student-dashboard-'.now()->format('Ymd-His').'.pdf"',
+            ]);
+        }
+
+        return response()->streamDownload(function () use ($rows): void {
             $stream = fopen('php://output', 'w');
-            fputcsv($stream, ['Exam', 'Subject', 'Score', 'Total Score', 'Percentage', 'Status', 'Submitted At']);
-
-            ExamAttempt::with('exam.subject')
-                ->where('student_id', auth()->id())
-                ->where('status', 'completed')
-                ->when($request->filled('date_from'), fn ($query) => $query->where('submitted_at', '>=', $request->input('date_from')))
-                ->when($request->filled('date_to'), fn ($query) => $query->where('submitted_at', '<=', $request->input('date_to')))
-                ->latest('submitted_at')
-                ->chunk(500, function ($attempts) use ($stream): void {
-                    foreach ($attempts as $attempt) {
-                        $percentage = ($attempt->total_score ?? 0) > 0
-                            ? round((($attempt->score ?? 0) / $attempt->total_score) * 100, 2)
-                            : 0;
-                        $passed = ($attempt->score ?? 0) >= ($attempt->exam?->passing_score ?? PHP_INT_MAX);
-                        fputcsv($stream, [
-                            $attempt->exam?->title,
-                            $attempt->exam?->subject?->name,
-                            $attempt->score,
-                            $attempt->total_score,
-                            $percentage,
-                            $passed ? 'Passed' : 'Failed',
-                            $attempt->submitted_at,
-                        ]);
-                    }
-                });
-
+            foreach ($rows as $row) {
+                fputcsv($stream, $row);
+            }
             fclose($stream);
         }, 'student-results-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }

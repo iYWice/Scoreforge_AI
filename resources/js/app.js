@@ -322,6 +322,36 @@ function initializeDepartmentExcelExports() {
     });
 }
 
+function initializeDashboardExcelExports() {
+    document.querySelectorAll('[data-dashboard-excel-url]').forEach((button) => {
+        if (button.dataset.aiqExcelInitialized === 'true') return;
+        button.dataset.aiqExcelInitialized = 'true';
+
+        button.addEventListener('click', async () => {
+            button.disabled = true;
+
+            try {
+                const response = await fetch(button.dataset.dashboardExcelUrl, {
+                    headers: { Accept: 'application/json' },
+                });
+
+                if (!response.ok) throw new Error('Dashboard Excel export failed.');
+
+                const exportData = await response.json();
+                if (typeof exportData.filename !== 'string' || !Array.isArray(exportData.rows)) {
+                    throw new Error('Dashboard Excel export data is invalid.');
+                }
+
+                downloadExcelWorkbook(exportData.filename, exportData.rows, 'Dashboard');
+            } catch {
+                window.alert('Unable to download the Excel file. Please try again.');
+            } finally {
+                button.disabled = false;
+            }
+        });
+    });
+}
+
 function initializeAnalyticsCharts() {
     const examCanvas = document.getElementById('teacherExamChart');
     const outcomeCanvas = document.getElementById('teacherOutcomeChart');
@@ -507,6 +537,7 @@ window.addEventListener('DOMContentLoaded', () => {
     preventDuplicateSubmit();
     setTimeout(enhanceSystemTables, 0);
     setTimeout(initializeDepartmentExcelExports, 0);
+    setTimeout(initializeDashboardExcelExports, 0);
     setTimeout(initializeAnalyticsCharts, 0);
     setTimeout(initializeAdminAnalyticsCharts, 0);
 });

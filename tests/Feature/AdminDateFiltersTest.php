@@ -131,3 +131,39 @@ it('shows existing result report actions on both role dashboards', function () {
         ->assertSee('Recent exam score chart for Report Student')
         ->assertSee('Reporting Exam');
 });
+
+it('exports student submitted timestamps without ISO Z or microseconds', function () {
+    $student = User::factory()->create(['role' => 'student']);
+    $teacher = User::factory()->create(['role' => 'teacher']);
+    $subject = Subject::create(['name' => 'Timestamp Subject']);
+    $class = SchoolClass::create(['name' => 'Timestamp Class']);
+    $exam = Exam::create([
+        'title' => 'Timestamp Exam',
+        'subject_id' => $subject->id,
+        'class_id' => $class->id,
+        'exam_code' => 'TIMESTAMP-01',
+        'total_items' => 10,
+        'created_by' => $teacher->id,
+        'status' => 'published',
+    ]);
+
+    ExamAttempt::create([
+        'exam_id' => $exam->id,
+        'student_id' => $student->id,
+        'score' => 8,
+        'total_score' => 10,
+        'status' => 'completed',
+        'submitted_at' => Carbon::parse('2026-12-16 10:30:45'),
+    ]);
+
+    $response = $this->actingAs($student)
+        ->get(route('student.exam-history.export', ['format' => 'xlsx']))
+        ->assertSuccessful()
+        ->assertJsonStructure(['filename', 'rows']);
+
+    $rows = $response->json('rows');
+    $submittedRow = collect($rows)->first(fn (array $row): bool => ($row[0] ?? null) === 'Timestamp Exam');
+
+    expect($submittedRow[6])->toBe('2026-12-16 10:30:45');
+    expect($submittedRow[6])->not->toContain('Z')->not->toContain('.');
+});

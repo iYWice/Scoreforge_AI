@@ -2,32 +2,46 @@
 <?php $__env->startSection('eyebrow', 'Teacher Workspace'); ?>
 
 <?php $__env->startSection('page-actions'); ?>
-<a
-    href="<?php echo e(url('/teacher/exams')); ?>"
-    class="group inline-flex items-center gap-2
-               rounded-xl bg-slate-950 px-4 py-2.5
-               text-xs font-bold text-white
-               transition-all duration-200
-               hover:-translate-y-0.5
-               hover:bg-indigo-600
-               hover:shadow-lg hover:shadow-indigo-200
-               active:translate-y-0 active:scale-95">
-    <svg
-        class="h-4 w-4 transition-transform duration-300
-                   group-hover:rotate-90 group-hover:scale-110"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24">
-        <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2.3"
-            d="M12 4v16m8-8H4" />
-    </svg>
+<div class="flex flex-wrap items-center gap-2">
+    <a
+        href="<?php echo e(url('/teacher/exams')); ?>"
+        class="group inline-flex items-center gap-2
+                   rounded-xl bg-slate-950 px-4 py-2.5
+                   text-xs font-bold text-white
+                   transition-all duration-200
+                   hover:-translate-y-0.5
+                   hover:bg-indigo-600
+                   hover:shadow-lg hover:shadow-indigo-200
+                   active:translate-y-0 active:scale-95">
+        <svg
+            class="h-4 w-4 transition-transform duration-300
+                       group-hover:rotate-90 group-hover:scale-110"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24">
+            <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2.3"
+                d="M12 4v16m8-8H4" />
+        </svg>
 
-    Create Exam
-</a>
+        Create Exam
+    </a>
 
+    <a
+        href="<?php echo e(route('teacher.dashboard.export', ['format' => 'pdf'])); ?>"
+        target="_blank"
+        class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700">
+        PDF
+    </a>
+    <button
+        type="button"
+        data-dashboard-excel-url="<?php echo e(route('teacher.dashboard.export', ['format' => 'xlsx'])); ?>"
+        class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700">
+        Excel
+    </button>
+</div>
 <?php $__env->stopSection(); ?>
 
 
@@ -170,6 +184,14 @@
             <p class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-slate-400">Role</p>
             <p class="mt-1 text-sm font-bold text-slate-800">Teacher</p>
         </div>
+    </section>
+
+    <section aria-label="Teacher overview" class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <article class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p class="text-[9px] font-extrabold uppercase tracking-[0.15em] text-slate-400">Published exams</p><p class="mt-2 text-2xl font-black text-slate-950"><?php echo e(number_format($publishedExams)); ?></p></article>
+        <article class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p class="text-[9px] font-extrabold uppercase tracking-[0.15em] text-slate-400">Draft exams</p><p class="mt-2 text-2xl font-black text-slate-950"><?php echo e(number_format($draftExams)); ?></p></article>
+        <article class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p class="text-[9px] font-extrabold uppercase tracking-[0.15em] text-slate-400">Closed exams</p><p class="mt-2 text-2xl font-black text-slate-950"><?php echo e(number_format($closedExams)); ?></p></article>
+        <article class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p class="text-[9px] font-extrabold uppercase tracking-[0.15em] text-slate-400">Unique students</p><p class="mt-2 text-2xl font-black text-slate-950"><?php echo e(number_format($uniqueStudents)); ?></p></article>
+        <article class="col-span-2 rounded-xl border border-emerald-100 bg-emerald-50 p-4 shadow-sm md:col-span-1"><p class="text-[9px] font-extrabold uppercase tracking-[0.15em] text-emerald-700">Pass rate</p><p class="mt-2 text-2xl font-black text-emerald-950"><?php echo e(number_format($passRate, 1)); ?>%</p></article>
     </section>
 
     

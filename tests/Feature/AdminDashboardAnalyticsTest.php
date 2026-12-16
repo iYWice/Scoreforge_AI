@@ -253,7 +253,7 @@ it('rejects unsupported analytics export formats', function () {
     $admin = User::factory()->create(['role' => 'admin']);
 
     $this->actingAs($admin)
-        ->get(route('admin.dashboard.export', ['format' => 'xlsx']))
+        ->get(route('admin.dashboard.export', ['format' => 'txt']))
         ->assertSessionHasErrors('format');
 });
 
@@ -268,4 +268,13 @@ it('exports an unfiltered system analytics PDF for the admin report', function (
     expect($response->getContent())
         ->toStartWith('%PDF-')
         ->toBeString();
+});
+
+it('exports admin dashboard data as Excel', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)
+        ->get(route('admin.dashboard.export', ['format' => 'xlsx']))
+        ->assertSuccessful()
+        ->assertJsonStructure(['filename', 'rows']);
 });

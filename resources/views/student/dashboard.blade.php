@@ -124,13 +124,26 @@ $weakestTopic = $weakTopics->first();
 
                 </button>
 
-                <a
+                <!-- <a
                     href="{{ route('student.exam-history.export') }}"
                     class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700 aiq-button aiq-button-secondary">
                     Download my results
                     <span aria-hidden="true">↓</span>
+                </a> -->
+
+                <a
+                    href="{{ route('student.exam-history.export', ['format' => 'pdf']) }}"
+                    target="_blank"
+                    class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700 aiq-button aiq-button-secondary">
+                    PDF dashboard
                 </a>
 
+                <button
+                    type="button"
+                    data-dashboard-excel-url="{{ route('student.exam-history.export', ['format' => 'xlsx']) }}"
+                    class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700 aiq-button aiq-button-secondary">
+                    Excel dashboard
+                </button>
             </div>
 
         </div>
@@ -402,6 +415,40 @@ $weakestTopic = $weakTopics->first();
 
 
     {{-- ====================================================== --}}
+    {{-- ACADEMIC OVERVIEW                                     --}}
+    {{-- ====================================================== --}}
+
+    <section aria-label="Academic overview" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <article class="rounded-2xl border border-indigo-100 bg-indigo-50 p-5">
+            <p class="text-[9px] font-extrabold uppercase tracking-[0.16em] text-indigo-600">Predicted score</p>
+            <p class="mt-2 text-3xl font-black text-indigo-950">
+                {{ $prediction ? number_format((float) $prediction->predicted_score, 1).'%' : '—' }}
+            </p>
+        </article>
+
+        <article class="rounded-2xl border border-emerald-100 bg-emerald-50 p-5">
+            <p class="text-[9px] font-extrabold uppercase tracking-[0.16em] text-emerald-700">Readiness</p>
+            <p class="mt-2 text-3xl font-black text-emerald-950">
+                {{ $readiness ? number_format((float) $readiness->readiness_score, 1).'%' : '—' }}
+            </p>
+        </article>
+
+        <article class="rounded-2xl border border-sky-100 bg-sky-50 p-5">
+            <p class="text-[9px] font-extrabold uppercase tracking-[0.16em] text-sky-700">Strongest topic</p>
+            <p class="mt-2 truncate text-lg font-black text-sky-950">
+                {{ $strongestTopic['topic'] ?? '—' }}
+            </p>
+        </article>
+
+        <article class="rounded-2xl border border-amber-100 bg-amber-50 p-5">
+            <p class="text-[9px] font-extrabold uppercase tracking-[0.16em] text-amber-700">Priority topic</p>
+            <p class="mt-2 truncate text-lg font-black text-amber-950">
+                {{ $weakestTopic['topic'] ?? '—' }}
+            </p>
+        </article>
+    </section>
+
+    {{-- ====================================================== --}}
     {{-- PERFORMANCE                                            --}}
     {{-- ====================================================== --}}
 
@@ -432,7 +479,7 @@ $weakestTopic = $weakTopics->first();
                 </div>
 
 
-                <button
+                <!-- <button
                     type="button"
                     @click="performanceOpen = !performanceOpen"
                     class="rounded-lg px-2 py-1 text-xs font-bold
@@ -442,7 +489,7 @@ $weakestTopic = $weakTopics->first();
 
                     <span x-text="performanceOpen ? 'Hide' : 'Show'"></span>
 
-                </button>
+                </button> -->
 
             </div>
 

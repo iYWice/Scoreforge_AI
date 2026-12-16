@@ -44,6 +44,11 @@ Route::middleware(['auth', 'role:teacher'])
         )->name('dashboard');
 
         Route::get(
+            '/dashboard/export',
+            [DashboardController::class, 'export']
+        )->name('dashboard.export');
+
+        Route::get(
             '/class-subjects',
             [ClassSubjectController::class, 'index']
         )->name('class-subjects.index');
@@ -61,9 +66,6 @@ Route::middleware(['auth', 'role:teacher'])
     });
 
 Route::middleware(['auth', 'role:student'])->group(function () {
-    Route::get('/student/dashboard', function () {
-        return view('student.dashboard');
-    });
     Route::middleware(['auth', 'role:student'])->group(function () {
 
         Route::get('/student/exam', [ExamAttemptController::class, 'enterCode']);
@@ -71,11 +73,6 @@ Route::middleware(['auth', 'role:student'])->group(function () {
     });
 });
 
-Route::middleware(['auth', 'role:admin'])->group(function () {
-    Route::get('/admin/dashboard', function () {
-        return view('admin.dashboard');
-    });
-});
 require __DIR__.'/auth.php';
 require __DIR__.'/admin.php';
 require __DIR__.'/teacher.php';

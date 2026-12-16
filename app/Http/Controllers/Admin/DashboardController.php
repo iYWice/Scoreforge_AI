@@ -11,6 +11,7 @@ use App\Models\User;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -32,7 +33,37 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
-        return view('admin.dashboard', compact('stats', 'recentUsers', 'recentExams'));
+        $completedAttempts = ExamAttempt::with('exam')
+            ->where('status', 'completed')
+            ->get();
+        $percentageScores = $completedAttempts
+            ->map(function (ExamAttempt $attempt): ?float {
+                if (($attempt->total_score ?? 0) <= 0) {
+                    return null;
+                }
+
+                return ((float) $attempt->score / (float) $attempt->total_score) * 100;
+            })
+            ->filter(fn (?float $score): bool => $score !== null);
+        $passedAttempts = $completedAttempts
+            ->filter(fn (ExamAttempt $attempt): bool => ($attempt->exam?->passing_score ?? 0) > 0
+                && (float) $attempt->score >= (float) $attempt->exam->passing_score)
+            ->count();
+
+        $overview = [
+            'departments' => DB::table('departments')->count(),
+            'subjects' => Subject::count(),
+            'published_exams' => Exam::where('status', 'published')->count(),
+            'draft_exams' => Exam::where('status', 'draft')->count(),
+            'closed_exams' => Exam::where('status', 'closed')->count(),
+            'completed_attempts' => $completedAttempts->count(),
+            'ongoing_attempts' => ExamAttempt::where('status', 'ongoing')->count(),
+            'average_percentage' => $percentageScores->isNotEmpty() ? round($percentageScores->average(), 1) : 0,
+            'pass_rate' => $completedAttempts->isNotEmpty() ? round(($passedAttempts / $completedAttempts->count()) * 100, 1) : 0,
+            'active_students' => ExamAttempt::distinct('student_id')->count('student_id'),
+        ];
+
+        return view('admin.dashboard', compact('stats', 'recentUsers', 'recentExams', 'overview'));
     }
 
     public function analytics(Request $request): View
@@ -73,11 +104,11 @@ class DashboardController extends Controller
         ));
     }
 
-    public function export(Request $request): Response|StreamedResponse
+    public function export(Request $request): JsonResponse|Response|StreamedResponse
     {
         $filters = $this->validatedFilters($request);
         $format = $request->validate([
-            'format' => ['nullable', Rule::in(['csv', 'pdf'])],
+            'format' => ['nullable', Rule::in(['csv', 'pdf', 'xlsx'])],
         ])['format'] ?? 'csv';
 
         $analytics = $this->analyticsSummary($filters);
@@ -86,8 +117,12 @@ class DashboardController extends Controller
             'Teachers' => User::where('role', 'teacher')->count(),
             'Students' => User::where('role', 'student')->count(),
             'Classes' => SchoolClass::count(),
+            'Departments' => DB::table('departments')->count(),
+            'Subjects' => Subject::count(),
             'Examinations' => Exam::count(),
+            'Published Examinations' => Exam::where('status', 'published')->count(),
             'All Exam Attempts' => ExamAttempt::count(),
+            'Completed Exam Attempts' => ExamAttempt::where('status', 'completed')->count(),
             'Filtered Completed Attempts' => $analytics->attempts_count,
             'Students With Scores' => $analytics->students_count,
             'Classes With Results' => $analytics->classes_count,
@@ -110,6 +145,16 @@ class DashboardController extends Controller
             return response($dompdf->output(), 200, [
                 'Content-Type' => 'application/pdf',
                 'Content-Disposition' => 'inline; filename="admin-analytics-'.now()->format('Ymd-His').'.pdf"',
+            ]);
+        } elseif ($format === 'xlsx') {
+            $rows = [
+                ['Metric', 'Value'],
+                ...collect($stats)->map(fn ($value, $metric) => [$metric, $value])->values()->all(),
+            ];
+
+            return response()->json([
+                'filename' => 'admin-dashboard-'.now()->format('Ymd-His').'.xlsx',
+                'rows' => $rows,
             ]);
         }
 
