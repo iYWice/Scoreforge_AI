@@ -5,22 +5,19 @@
 
 <?php $__env->startSection('content'); ?>
 <div class="space-y-6">
-    <section class="relative overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-5 shadow-xl shadow-slate-200/60 sm:p-6">
-        <div class="absolute -right-16 -top-20 h-48 w-48 rounded-full border border-white/10"></div>
-        <div class="relative flex flex-wrap items-end justify-between gap-4">
-            <div>
-                <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-indigo-300">System overview</p>
-                <h1 class="mt-1 text-2xl font-bold text-white">Welcome, <?php echo e(trim((auth()->user()->fname ?? '').' '.(auth()->user()->lname ?? '')) ?: 'Administrator'); ?></h1>
-                <p class="mt-1 text-sm text-slate-300">Manage users, departments, classes, and examinations from one place.</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <a href="<?php echo e(route('admin.dashboard.export', ['format' => 'pdf'])); ?>" target="_blank" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700">PDF</a>
-                <button type="button" data-dashboard-excel-url="<?php echo e(route('admin.dashboard.export', ['format' => 'xlsx'])); ?>" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700">Excel</button>
-                <a href="<?php echo e(route('admin.analytics.index')); ?>" class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700">
-                    Open analytics
-                    <span aria-hidden="true">→</span>
-                </a>
-            </div>
+    <section class="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <div>
+            <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-indigo-600">System overview</p>
+            <h1 class="mt-1 text-2xl font-bold text-slate-900">Welcome, <?php echo e(trim((auth()->user()->fname ?? '').' '.(auth()->user()->lname ?? '')) ?: 'Administrator'); ?></h1>
+            <p class="mt-1 text-sm text-slate-500">Manage users, departments, classes, and examinations from one place.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="<?php echo e(route('admin.dashboard.export', ['format' => 'pdf'])); ?>" target="_blank" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700">PDF</a>
+            <button type="button" data-dashboard-excel-url="<?php echo e(route('admin.dashboard.export', ['format' => 'xlsx'])); ?>" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700">Excel</button>
+            <a href="<?php echo e(route('admin.analytics.index')); ?>" class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700">
+                Open analytics
+                <span aria-hidden="true">→</span>
+            </a>
         </div>
     </section>
 

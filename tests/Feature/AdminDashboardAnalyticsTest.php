@@ -205,7 +205,7 @@ it('keeps analytics separate from the admin overview and shows empty chart state
         ->assertSee(route('admin.analytics.index'))
         ->assertDontSee('Academic performance')
         ->assertDontSee('Customize your report')
-        ->assertSee('Platform totals');
+        ->assertSee('Platform overview');
 
     $this->get(route('admin.analytics.index'))
         ->assertSuccessful()
