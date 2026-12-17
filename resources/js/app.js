@@ -249,8 +249,18 @@ function downloadExcelWorkbook(filename, rows, sheetName = 'Export') {
 function exportTable(format, table) {
     if (format === 'print' || format === 'pdf') {
         const printDocument = document.createElement('div');
+        const printHeader = document.createElement('div');
         const printTable = table.cloneNode(true);
         printDocument.className = 'aiq-print-document';
+        printHeader.className = 'aiq-print-header';
+        printHeader.innerHTML = `
+            <img src="/images/Aiq_logo.jpg" alt="AI-Q">
+            <div>
+                <strong>${document.title || 'Scoreforge AI Report'}</strong>
+                <span>Exported ${new Date().toLocaleString()}</span>
+            </div>
+        `;
+        printDocument.appendChild(printHeader);
         printTable.tHead?.querySelector('.aiq-column-filters')?.remove();
         Array.from(printTable.tBodies).forEach((tbody) => {
             Array.from(tbody.rows).forEach((row) => {

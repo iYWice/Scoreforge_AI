@@ -19,6 +19,7 @@
     </style>
 </head>
 <body>
+    @include('reports.partials.pdf-header', ['reportTitle' => $class->name.' Report'])
     @php
         $percentages = $attempts->map(fn ($attempt) => ($attempt->total_score ?? 0) > 0 ? round((($attempt->score ?? 0) / $attempt->total_score) * 100, 2) : 0);
         $passedCount = $attempts->filter(fn ($attempt) => ($attempt->score ?? 0) >= ($attempt->exam?->passing_score ?? PHP_INT_MAX))->count();

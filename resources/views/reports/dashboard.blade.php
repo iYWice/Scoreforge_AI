@@ -18,6 +18,8 @@
     </style>
 </head>
 <body>
+    @include('reports.partials.pdf-header', ['reportTitle' => $title])
+
     <div class="header">
         <h1>{{ $title }}</h1>
         <div class="subtitle">{{ $subtitle }} · Generated {{ now()->format('F d, Y h:i A') }}</div>

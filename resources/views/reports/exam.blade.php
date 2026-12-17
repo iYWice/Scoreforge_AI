@@ -19,6 +19,8 @@
     </style>
 </head>
 <body>
+    @include('reports.partials.pdf-header', ['reportTitle' => $exam->title.' Report'])
+
     @php
         $percentages = $attempts->map(function ($attempt) {
             return ($attempt->total_score ?? 0) > 0

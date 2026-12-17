@@ -14,6 +14,7 @@
     </style>
 </head>
 <body>
+    @include('reports.partials.pdf-header', ['reportTitle' => 'Class Management Report'])
     <h1>Class Management Report</h1>
     <div class="meta">Generated: {{ now()->format('M d, Y h:i A') }} · Total Classes: {{ $classes->count() }}</div>
     <table>

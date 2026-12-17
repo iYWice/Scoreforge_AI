@@ -25,6 +25,8 @@
     </style>
 </head>
 <body>
+    @include('reports.partials.pdf-header', ['reportTitle' => 'AI-Q System Summary'])
+
     <h1>AI-Q System Summary</h1>
     <div class="meta">
         Report generated: {{ now()->format('M d, Y h:i A') }}<br>

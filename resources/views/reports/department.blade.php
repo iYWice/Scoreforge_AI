@@ -18,6 +18,8 @@
     </style>
 </head>
 <body>
+    @include('reports.partials.pdf-header', ['reportTitle' => $department->name.' Report'])
+
     <h1>{{ $department->name }}</h1>
     <div class="meta">
         Department Code: {{ $department->code }} · Status: {{ $department->is_active ? 'Active' : 'Inactive' }}<br>

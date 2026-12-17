@@ -286,3 +286,19 @@ it('exports admin dashboard data as Excel', function () {
         ->toContain('Monthly score trend')
         ->toContain('Student Results');
 });
+
+it('renders the shared header in PDF report views', function () {
+    $html = view('reports.dashboard', [
+        'title' => 'Student Dashboard Report',
+        'subtitle' => 'Student Name',
+        'stats' => ['Completed Exams' => 3],
+        'tableHeaders' => ['Exam', 'Score'],
+        'tableRows' => [['Exam 1', '80']],
+    ])->render();
+
+    expect($html)
+        ->toContain('pdf-header')
+        ->toContain('AI-Q')
+        ->toContain('Student Dashboard Report')
+        ->toContain('Exported');
+});

@@ -19,6 +19,8 @@
     </style>
 </head>
 <body>
+    @include('reports.partials.pdf-header', ['reportTitle' => 'Performance Analytics'])
+
     @php
         $percentages = $attempts->map(fn ($attempt) => ($attempt->total_score ?? 0) > 0
             ? round((($attempt->score ?? 0) / $attempt->total_score) * 100, 2)
