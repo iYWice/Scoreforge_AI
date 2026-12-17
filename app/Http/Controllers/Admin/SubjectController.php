@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\SchoolClass;
 use App\Models\Subject;
 use App\Models\User;
+use App\PdfReportService;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -148,5 +150,83 @@ class SubjectController extends Controller
         $logger->log('subject.deleted', 'Administrator deleted subject: '.$subjectName);
 
         return back()->with('success', 'Subject deleted successfully.');
+    }
+
+    public function exportPdf(Request $request, Subject $subject, PdfReportService $pdfService): Response
+    {
+        $subject->load(['teachers', 'classSubjects.schoolClass']);
+        $subject->loadCount(['exams', 'classSubjects']);
+
+        $teacherNames = $subject->teachers
+            ->map(fn (User $teacher) => trim($teacher->fname.' '.$teacher->lname))
+            ->filter()
+            ->implode(', ');
+
+        $classNames = $subject->classSubjects
+            ->map(fn ($offering) => $offering->schoolClass?->name)
+            ->filter()
+            ->unique()
+            ->implode(', ');
+
+        return $pdfService->renderTable(
+            'Subject Report',
+            $subject->name,
+            ['Subject', 'Assigned Teachers', 'Classes', 'Exams', 'Created At'],
+            [[
+                $subject->name,
+                $teacherNames ?: 'Unassigned',
+                $classNames ?: 'Unassigned',
+                (string) $subject->exams_count,
+                $subject->created_at?->format('M d, Y h:i A') ?? '—',
+            ]],
+            'subject-'.$subject->id.'-'.now()->format('Ymd-His')
+        );
+    }
+
+    public function export(Request $request, PdfReportService $pdfReportService): Response
+    {
+        $filters = $request->validate([
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+        ]);
+
+        $subjects = Subject::query()
+            ->with(['teachers', 'classSubjects.schoolClass'])
+            ->withCount(['exams', 'classSubjects'])
+            ->when($filters['date_from'] ?? null, fn ($query, $date) => $query->where('created_at', '>=', Carbon::parse($date)->startOfMinute()))
+            ->when($filters['date_to'] ?? null, fn ($query, $date) => $query->where('created_at', '<=', Carbon::parse($date)->endOfMinute()))
+            ->latest()
+            ->get();
+
+        $tableRows = $subjects->map(function (Subject $subject) {
+            $teacherNames = $subject->teachers
+                ->map(fn (User $teacher) => trim($teacher->fname.' '.$teacher->lname))
+                ->filter()
+                ->implode(', ');
+
+            $classNames = $subject->classSubjects
+                ->map(fn ($offering) => $offering->schoolClass?->name)
+                ->filter()
+                ->unique()
+                ->implode(', ');
+
+            return [
+                $subject->name,
+                $teacherNames ?: 'Unassigned',
+                $classNames ?: 'Unassigned',
+                (string) $subject->exams_count,
+                $subject->created_at?->format('M d, Y h:i A') ?? '—',
+            ];
+        })->all();
+
+        app(ActivityLogger::class)->log('report.subjects_exported', 'Administrator exported the subject records.');
+
+        return $pdfReportService->renderTable(
+            'Subject Management Report',
+            'Subjects, teacher assignments, classes, and examinations',
+            ['Subject', 'Assigned Teachers', 'Classes', 'Exams', 'Created At'],
+            $tableRows,
+            'subjects-'.now()->format('Ymd-His')
+        );
     }
 }

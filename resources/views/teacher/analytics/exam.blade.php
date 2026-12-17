@@ -1189,7 +1189,7 @@ $examStatus = strtolower($exam->status ?? 'draft');
 
             <div class="overflow-x-auto">
 
-                <table class="w-full border-collapse text-left">
+                <table class="w-full border-collapse text-left" data-export-pdf-url="{{ route('teacher.analytics.exam.export', [$exam, 'format' => 'pdf']) }}">
 
                     <thead>
 

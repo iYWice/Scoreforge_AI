@@ -298,6 +298,9 @@ it('renders the shared header in PDF report views', function () {
 
     expect($html)
         ->toContain('pdf-header')
+        ->toContain('position: relative')
+        ->toContain('display: table-row-group')
+        ->not->toContain('position: fixed')
         ->toContain('AI-Q')
         ->toContain('Student Dashboard Report')
         ->toContain('Exported');

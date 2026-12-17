@@ -17,10 +17,6 @@
                 class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
                 Export CSV
             </a>
-            <a href="{{ route('admin.classes.export.detail', [$class, 'format' => 'pdf']) }}" target="_blank"
-                class="rounded-xl border border-slate-300 bg-slate-950 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700">
-                Export PDF
-            </a>
         </div>
     </div>
 

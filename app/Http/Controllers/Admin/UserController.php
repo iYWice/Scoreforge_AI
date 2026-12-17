@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\PdfReportService;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -44,6 +46,50 @@ class UserController extends Controller
             ->get(['id', 'code', 'name']);
 
         return view('admin.users.index', compact('users', 'departments'));
+    }
+
+    public function export(Request $request, PdfReportService $pdfReportService): Response
+    {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'role' => ['nullable', Rule::in(['admin', 'teacher', 'student'])],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+        ]);
+
+        $users = User::query()
+            ->when($filters['search'] ?? null, function ($query, $search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('fname', 'like', '%'.$search.'%')
+                        ->orWhere('lname', 'like', '%'.$search.'%')
+                        ->orWhere('email', 'like', '%'.$search.'%');
+                });
+            })
+            ->when($filters['role'] ?? null, fn ($query, $role) => $query->where('role', $role))
+            ->when($filters['date_from'] ?? null, fn ($query, $date) => $query->where('created_at', '>=', Carbon::parse($date)->startOfMinute()))
+            ->when($filters['date_to'] ?? null, fn ($query, $date) => $query->where('created_at', '<=', Carbon::parse($date)->endOfMinute()))
+            ->latest()
+            ->get();
+
+        $tableRows = $users->map(fn (User $user) => [
+            trim($user->fname.' '.$user->lname),
+            $user->role === 'teacher' ? ($user->teacher_id ?? '—') : ($user->role === 'student' ? ($user->student_id ?? '—') : '—'),
+            $user->email,
+            ucfirst($user->role),
+            $user->department_id ? (string) $user->department_id : '—',
+            $user->year_level ?? '—',
+            $user->created_at?->format('M d, Y h:i A') ?? '—',
+        ])->all();
+
+        app(ActivityLogger::class)->log('report.users_exported', 'Administrator exported the user management report.');
+
+        return $pdfReportService->renderTable(
+            'User Management Report',
+            'AI-Q accounts and role assignments',
+            ['Name', 'Account ID', 'Email', 'Role', 'Department', 'Year Level', 'Registered'],
+            $tableRows,
+            'users-'.now()->format('Ymd-His')
+        );
     }
 
     public function store(Request $request)

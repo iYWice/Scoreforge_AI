@@ -20,10 +20,6 @@
                 class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
                 Export CSV
             </a>
-            <a href="{{ route('admin.classes.export', ['format' => 'pdf']) }}" target="_blank"
-                class="rounded-xl border border-slate-300 bg-slate-950 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700">
-                Export PDF
-            </a>
             <button type="button" @click="createOpen = true"
                 class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">
                 + Add Class
@@ -67,7 +63,7 @@
     </form>
 
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white aiq-panel">
-        <table class="min-w-full text-left text-sm">
+        <table class="min-w-full text-left text-sm" data-export-pdf-url="{{ route('admin.classes.export', ['format' => 'pdf']) }}">
             <thead class="bg-slate-50 text-slate-600">
                 <tr>
                     <th class="px-5 py-4">Class</th>

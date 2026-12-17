@@ -309,3 +309,32 @@ it('allows an admin to assign teachers to an existing subject', function () {
     expect($subject->fresh()->teachers->modelKeys())->toBe([$secondTeacher->id])
         ->and($subject->fresh()->teachers->contains($student))->toBeFalse();
 });
+
+it('exports the main admin tables using the standardized PDF format', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    foreach ([
+        'admin.users.export',
+        'admin.subjects.export',
+        'admin.exams.export',
+    ] as $routeName) {
+        $response = $this->actingAs($admin)
+            ->get(route($routeName));
+
+        $response
+            ->assertSuccessful()
+            ->assertHeader('content-type', 'application/pdf');
+
+        expect($response->getContent())->toStartWith('%PDF-');
+    }
+
+    $this->actingAs($admin)
+        ->get(route('admin.activity-logs.export', ['format' => 'pdf']))
+        ->assertSuccessful()
+        ->assertHeader('content-type', 'application/pdf');
+
+    $this->actingAs($admin)
+        ->get(route('admin.users.index'))
+        ->assertSee('data-export-pdf-url="'.route('admin.users.export').'"', false)
+        ->assertDontSee('>\n                Export PDF\n', false);
+});

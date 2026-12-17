@@ -14,11 +14,6 @@
             Review important activities performed inside AI-Q.
         </p>
     </div>
-    <a
-        href="{{ route('admin.activity-logs.export', request()->query()) }}"
-        class="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white aiq-button aiq-button-primary">
-        Export CSV
-    </a>
     </header>
 
     <form method="GET" action="{{ route('admin.activity-logs.index') }}"
@@ -57,7 +52,7 @@
     </form>
 
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white aiq-panel">
-        <table class="min-w-full text-left text-sm">
+        <table class="min-w-full text-left text-sm" data-export-pdf-url="{{ route('admin.activity-logs.export', array_merge(request()->query(), ['format' => 'pdf'])) }}">
             <thead class="bg-slate-50 text-slate-600">
                 <tr>
                     <th class="px-5 py-4">Log ID</th>

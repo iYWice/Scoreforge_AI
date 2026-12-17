@@ -13,7 +13,6 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('admin.dashboard.export', array_merge(request()->query(), ['format' => 'csv'])) }}" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50">Export CSV</a>
-            <a href="{{ route('admin.dashboard.export', array_merge(request()->query(), ['format' => 'pdf'])) }}" target="_blank" class="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">Export PDF</a>
         </div>
     </section>
 
@@ -121,7 +120,7 @@
             <p class="mt-1 text-xs text-slate-500">Department comparison applies your class, subject, student, and date filters while retaining all departments for side-by-side context.</p>
         </div>
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <table class="min-w-full divide-y divide-slate-200 text-sm" data-export-pdf-url="{{ route('admin.dashboard.export', array_merge(request()->query(), ['format' => 'pdf'])) }}">
                 <thead class="bg-white text-left text-xs uppercase tracking-wide text-slate-500">
                     <tr><th class="px-4 py-3">Department</th><th class="px-4 py-3">Classes</th><th class="px-4 py-3">Students</th><th class="px-4 py-3">Attempts</th><th class="px-4 py-3">Average score</th></tr>
                 </thead>
@@ -151,7 +150,7 @@
             <span class="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-700">{{ number_format($analytics->students_count) }} students</span>
         </div>
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <table class="min-w-full divide-y divide-slate-200 text-sm" data-export-pdf-url="{{ route('admin.dashboard.export', array_merge(request()->query(), ['format' => 'pdf'])) }}">
                 <thead class="bg-white text-left text-xs uppercase tracking-wide text-slate-500">
                     <tr><th class="px-4 py-3">Student</th><th class="px-4 py-3">Class / department</th><th class="px-4 py-3">Subject / exam</th><th class="px-4 py-3">Score</th><th class="px-4 py-3">Submitted</th></tr>
                 </thead>

@@ -247,6 +247,11 @@ function downloadExcelWorkbook(filename, rows, sheetName = 'Export') {
 }
 
 function exportTable(format, table) {
+    if (format === 'pdf' && table.dataset.exportPdfUrl) {
+        window.open(table.dataset.exportPdfUrl, '_blank', 'noopener');
+        return;
+    }
+
     if (format === 'print' || format === 'pdf') {
         const printDocument = document.createElement('div');
         const printHeader = document.createElement('div');

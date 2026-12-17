@@ -7,19 +7,22 @@
 
 <style>
     @page {
-        margin-top: 32mm;
+        margin-top: 14mm;
         margin-right: 12mm;
         margin-bottom: 14mm;
         margin-left: 12mm;
     }
 
+    thead {
+        display: table-row-group;
+    }
+
     .pdf-header {
-        position: fixed;
-        top: -24mm;
-        left: 0;
-        right: 0;
+        position: relative;
+        width: 100%;
         height: 18mm;
         border-bottom: 2px solid #4f46e5;
+        margin-bottom: 5mm;
         padding-bottom: 3mm;
     }
 

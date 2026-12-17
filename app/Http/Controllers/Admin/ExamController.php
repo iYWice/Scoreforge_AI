@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ClassSubject;
 use App\Models\Exam;
+use App\PdfReportService;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -157,6 +159,39 @@ class ExamController extends Controller
         $exam->delete();
 
         return back()->with('success', 'Examination deleted successfully.');
+    }
+
+    public function export(Request $request, PdfReportService $pdfReportService): Response
+    {
+        $status = in_array($request->input('status'), ['draft', 'published', 'closed'], true)
+            ? $request->input('status')
+            : null;
+
+        $exams = Exam::query()
+            ->with(['teacher', 'subject', 'class'])
+            ->withCount(['questions', 'attempts'])
+            ->when($status, fn ($query) => $query->where('status', $status))
+            ->latest()
+            ->get();
+
+        $tableRows = $exams->map(fn (Exam $exam) => [
+            $exam->title,
+            trim(($exam->teacher?->fname ?? '').' '.($exam->teacher?->lname ?? '')) ?: 'Unassigned',
+            trim(($exam->class?->name ?? 'Unassigned').' / '.($exam->subject?->name ?? 'Unassigned'), ' /'),
+            (string) $exam->questions_count,
+            (string) $exam->attempts_count,
+            ucfirst($exam->status),
+        ])->all();
+
+        app(ActivityLogger::class)->log('report.exams_exported', 'Administrator exported the examination records.');
+
+        return $pdfReportService->renderTable(
+            'Examination Management Report',
+            'All examination records and publication statuses',
+            ['Examination', 'Teacher', 'Class / Subject', 'Questions', 'Attempts', 'Status'],
+            $tableRows,
+            'examinations-'.now()->format('Ymd-His')
+        );
     }
 
     private function validatedExamData(

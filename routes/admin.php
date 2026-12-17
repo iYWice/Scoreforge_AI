@@ -75,6 +75,9 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('/exams/{exam}', [ExamController::class, 'destroy'])
             ->name('exams.destroy');
 
+        Route::get('/exams/export', [ExamController::class, 'export'])
+            ->name('exams.export');
+
         Route::get('/exams/{exam}', [ExamController::class, 'show'])
             ->name('exams.show');
         // Activity Logs
@@ -155,4 +158,10 @@ Route::middleware(['auth', 'role:admin'])
         )->whereNumber('departmentId')
             ->whereNumber('sectionId')
             ->name('department-directory.offerings.store');
+
+        Route::get('/users/export', [UserController::class, 'export'])
+            ->name('users.export');
+
+        Route::get('/subjects/export', [SubjectController::class, 'export'])
+            ->name('subjects.export');
     });

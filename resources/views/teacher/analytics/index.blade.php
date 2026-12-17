@@ -201,12 +201,6 @@ $examChartLowest = collect($examPerformance)->pluck('lowest')->values();
             class="aiq-button aiq-button-primary rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
             Export CSV
         </a>
-        <a
-            href="{{ route('teacher.analytics.export', array_merge(request()->query(), ['format' => 'pdf'])) }}"
-            target="_blank"
-            class="aiq-button aiq-button-secondary rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-            Export PDF
-        </a>
 
 
         @endif
@@ -1034,7 +1028,7 @@ $examChartLowest = collect($examPerformance)->pluck('lowest')->values();
 
                 <div class="overflow-x-auto">
 
-                    <table class="w-full border-collapse text-left">
+                    <table class="w-full border-collapse text-left" data-export-pdf-url="{{ route('teacher.analytics.export', array_merge(request()->query(), ['format' => 'pdf'])) }}">
 
                         <thead>
 

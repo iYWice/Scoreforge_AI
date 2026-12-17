@@ -10,8 +10,10 @@
             <h1 class="text-2xl font-bold text-slate-900">Subjects</h1>
             <p class="mt-1 text-sm text-slate-500">Manage subjects available to classes and examinations.</p>
         </div>
-        <button type="button" @click="createOpen = true"
-            class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">+ Add Subject</button>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" @click="createOpen = true"
+                class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">+ Add Subject</button>
+        </div>
     </div>
 
     @if(session('success'))
@@ -45,7 +47,7 @@
     </form>
 
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white aiq-panel">
-        <table class="min-w-full text-left text-sm">
+        <table class="min-w-full text-left text-sm" data-export-pdf-url="{{ route('admin.subjects.export', request()->query()) }}">
             <thead class="bg-slate-50 text-slate-600">
                 <tr>
                     <th class="px-5 py-4">Subject</th>

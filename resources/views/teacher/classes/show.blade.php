@@ -239,7 +239,6 @@
     @section('page-actions')
     @if($isSectionOwner)
     <a href="{{ route('teacher.classes.export', [$class, 'format' => 'csv']) }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600">Export Class CSV</a>
-    <a href="{{ route('teacher.classes.export', [$class, 'format' => 'pdf']) }}" target="_blank" class="rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white">Export Class PDF</a>
     @endif
     @endsection
 </div>
