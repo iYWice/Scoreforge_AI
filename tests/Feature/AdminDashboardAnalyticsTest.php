@@ -298,6 +298,8 @@ it('renders the shared header in PDF report views', function () {
 
     expect($html)
         ->toContain('pdf-header')
+        ->toContain('pdf-header-brand-cell')
+        ->toContain('pdf-header-logo')
         ->toContain('position: relative')
         ->toContain('display: table-row-group')
         ->not->toContain('position: fixed')
