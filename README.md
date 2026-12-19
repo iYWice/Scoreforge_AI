@@ -357,6 +357,10 @@ Test the following:
 11. Log back in as the teacher and verify analytics.
 12. If Gemini is configured, test AI-assisted exam insights.
 
+## User Guide
+
+For role-based usage instructions, see [AI-Q User Guide](AI-Q-USER-GUIDE.md).
+
 ## Updating an Existing Installation on Another Device
 
 If AI-Q is already installed on the computer and you only need the
@@ -522,3 +526,7 @@ remain usable.
 - The default mail configuration may write messages to the application
   log. Configure a mail provider if password-reset emails must
   actually be delivered.
+
+## Installation Guide
+
+For a complete RECAP-style setup checklist, see [AI-Q Installation Guide](AI-Q-INSTALLATION-GUIDE.md).
